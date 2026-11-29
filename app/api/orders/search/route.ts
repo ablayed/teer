@@ -1,8 +1,12 @@
 import { getOrdersPageData } from '@/lib/actions/orders';
 import { orderSavedViewIds } from '@/lib/domain/order-saved-views';
 import { isAbortError } from '@/lib/monitoring/client-error-classification';
-import { PcdAccessAuditError, sanitizePcdIdempotencyKey } from '@/lib/security/pcd-access-audit';
-import { PcdAccessControlError } from '@/lib/security/pcd-access-controls';
+import {
+  PcdAccessAuditError,
+  isPcdAuditShopForbidden,
+  sanitizePcdIdempotencyKey,
+} from '@/lib/security/pcd-access-audit';
+import { PcdAccessControlError, isPcdQuotaShopForbidden } from '@/lib/security/pcd-access-controls';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -69,6 +73,12 @@ async function runSearch(
     }
 
     if (error instanceof PcdAccessAuditError) {
+      if (isPcdAuditShopForbidden(error)) {
+        return NextResponse.json(
+          { error: 'forbidden' },
+          { headers: NO_STORE_HEADERS, status: 403 },
+        );
+      }
       return NextResponse.json(
         { error: 'audit_unavailable' },
         { headers: NO_STORE_HEADERS, status: 503 },
@@ -76,6 +86,12 @@ async function runSearch(
     }
 
     if (error instanceof PcdAccessControlError) {
+      if (isPcdQuotaShopForbidden(error)) {
+        return NextResponse.json(
+          { error: 'forbidden' },
+          { headers: NO_STORE_HEADERS, status: 403 },
+        );
+      }
       return NextResponse.json(
         { error: error.code === 'quota_exceeded' ? 'rate_limited' : 'quota_unavailable' },
         { headers: NO_STORE_HEADERS, status: error.code === 'quota_exceeded' ? 429 : 503 },

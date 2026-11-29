@@ -119,6 +119,14 @@ export class PcdAccessAuditError extends Error {
   }
 }
 
+// Only the named guard of this RPC establishes the tenant/shop mismatch.
+export function isPcdAuditShopForbidden(error: unknown): boolean {
+  if (!(error instanceof PcdAccessAuditError) || !error.cause || typeof error.cause !== 'object')
+    return false;
+  const cause = error.cause as { code?: unknown; message?: unknown };
+  return cause.code === '42501' && cause.message === 'pcd_access_audit_shop_forbidden';
+}
+
 export function sanitizePcdIdempotencyKey(value: string | null | undefined): string | null {
   if (!value || value.length > 96 || !/^[A-Za-z0-9._:-]+$/.test(value)) {
     return null;

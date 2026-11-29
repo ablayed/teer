@@ -1,6 +1,7 @@
 import type { Database } from '@/lib/supabase/database.types';
 import { nullableRpcArg } from '@/lib/supabase/rpc-args';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { isAuthSessionMissingError } from '@supabase/supabase-js';
 
 export const PCD_RECENT_AUTH_MAX_AGE_SECONDS = 15 * 60;
 export const PCD_EXPORT_MAX_ROWS = 500;
@@ -11,6 +12,7 @@ export class PcdAccessControlError extends Error {
     | 'audit_unavailable'
     | 'quota_exceeded'
     | 'quota_unavailable'
+    | 'authentication_unavailable'
     | 'recent_authentication_required';
 
   constructor(
@@ -18,12 +20,26 @@ export class PcdAccessControlError extends Error {
       | 'audit_unavailable'
       | 'quota_exceeded'
       | 'quota_unavailable'
-      | 'recent_authentication_required',
+      | 'recent_authentication_required'
+      | 'authentication_unavailable',
+    options?: { cause?: unknown },
   ) {
-    super(code);
+    super(code, options);
     this.name = 'PcdAccessControlError';
     this.code = code;
   }
+}
+
+export function isPcdQuotaShopForbidden(error: unknown): boolean {
+  if (
+    !(error instanceof PcdAccessControlError) ||
+    error.code !== 'quota_unavailable' ||
+    !error.cause ||
+    typeof error.cause !== 'object'
+  )
+    return false;
+  const cause = error.cause as { code?: unknown; message?: unknown };
+  return cause.code === '42501' && cause.message === 'pcd_quota_shop_forbidden';
 }
 
 type ServerClient = SupabaseClient<Database>;
@@ -55,7 +71,9 @@ export async function consumePcdQuota(
 
   const row = Array.isArray(data) ? data[0] : null;
   if (error || !row) {
-    throw new PcdAccessControlError('quota_unavailable');
+    throw new PcdAccessControlError('quota_unavailable', {
+      cause: error ?? undefined,
+    });
   }
 
   if (!row.allowed) {
@@ -94,7 +112,13 @@ export async function requireRecentAuthentication(
     error,
   } = await client.auth.getUser();
 
-  if (error || !user || !isRecentAuthentication(user, now)) {
+  if (error) {
+    if (isAuthSessionMissingError(error)) {
+      throw new PcdAccessControlError('recent_authentication_required', { cause: error });
+    }
+    throw new PcdAccessControlError('authentication_unavailable', { cause: error });
+  }
+  if (!user || !isRecentAuthentication(user, now)) {
     throw new PcdAccessControlError('recent_authentication_required');
   }
 
