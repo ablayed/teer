@@ -1,15 +1,6 @@
-// SHOPIFY-EXPIRING-TOKENS-01 — identification de l'app validante sur l'endpoint legacy, pour
-// `app/uninstalled`. La garde d'app de `uninstall_shopify_shop_fenced` reçoit l'app dont le HMAC a
-// été validé, jamais `shop.shopify_client_id` (qui la rendrait tautologique).
-//
-// Sous-chemin visé : corps SANS domaine (repli sur l'en-tête, `allowHeaderFallback`). Le HMAC y
-// était vérifié contre tous les secrets par `verifyWebhookHmacAnySecret`, qui ne rend qu'un
-// booléen. Il passe désormais par `identifyValidatingApps`, et exige EXACTEMENT une
-// correspondance : zéro ou plusieurs → 401, jamais un choix arbitraire.
-//
-// Les HMAC sont calculés réellement (node:crypto) : ni `webhook-verify` ni `adapter` ne sont
-// simulés. Seuls le cœur partagé (écritures) et le registre d'apps (env) le sont.
 import { createHmac } from 'node:crypto';
+// SEC-D-001: signed body identifies the shop.
+import { recordWebhookReceipt, resolveShopLenient } from '@/lib/shopify/webhook-core';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type App = { clientId: string; clientSecret: string };
@@ -110,6 +101,7 @@ describe('POST /api/shopify/webhooks — app/uninstalled, identification de l’
   }, 60_000);
 
   beforeEach(() => {
+    vi.clearAllMocks();
     harness.apps = [APP_A, APP_B];
     harness.shopsByDomain = new Map([
       [
@@ -128,30 +120,34 @@ describe('POST /api/shopify/webhooks — app/uninstalled, identification de l’
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-sentinel';
   });
 
-  it('exactement une correspondance : l’app qui a signé est transmise, jamais celle de la boutique', async () => {
-    // La boutique porte B ; le corps est signé par A. La garde de la primitive doit recevoir A,
-    // pour pouvoir refuser — c'est ce qui la rend non tautologique.
-    const response = await post(uninstallRequest(EMPTY_BODY, sign(EMPTY_BODY, APP_A.clientSecret)));
+  it.each([APP_A, APP_B])(
+    'signed body without domain: no lookup or receipt ($clientId)',
+    async (app) => {
+      const response = await post(uninstallRequest(EMPTY_BODY, sign(EMPTY_BODY, app.clientSecret)));
+      expect(response.status).toBe(200);
+      expect(resolveShopLenient).not.toHaveBeenCalled();
+      expect(recordWebhookReceipt).not.toHaveBeenCalled();
+      expect(harness.pending).toHaveLength(0);
+      expect(harness.dispatched).toHaveLength(0);
+    },
+  );
 
+  it('mismatched domain: no lookup or receipt', async () => {
+    const body = JSON.stringify({ myshopify_domain: 'other.myshopify.com' });
+    const response = await post(uninstallRequest(body, sign(body, APP_B.clientSecret)));
     expect(response.status).toBe(200);
-    expect(harness.dispatched).toHaveLength(1);
-    expect(harness.dispatched[0]).toMatchObject({
-      topic: 'app/uninstalled',
-      validatedClientId: APP_A.clientId,
-    });
-  });
-
-  it('exactement une correspondance, app de la boutique : transmise telle quelle', async () => {
-    const response = await post(uninstallRequest(EMPTY_BODY, sign(EMPTY_BODY, APP_B.clientSecret)));
-
-    expect(response.status).toBe(200);
-    expect(harness.dispatched[0]).toMatchObject({ validatedClientId: APP_B.clientId });
+    expect(resolveShopLenient).not.toHaveBeenCalled();
+    expect(recordWebhookReceipt).not.toHaveBeenCalled();
+    expect(harness.pending).toHaveLength(0);
   });
 
   it('zéro correspondance (HMAC invalide) : 401, aucun traitement', async () => {
     const response = await post(uninstallRequest(EMPTY_BODY, sign(EMPTY_BODY, 'secret-inconnu')));
 
     expect(response.status).toBe(401);
+    expect(resolveShopLenient).not.toHaveBeenCalled();
+    expect(recordWebhookReceipt).not.toHaveBeenCalled();
+    expect(harness.pending).toHaveLength(0);
     expect(harness.dispatched).toHaveLength(0);
   });
 

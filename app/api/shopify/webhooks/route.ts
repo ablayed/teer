@@ -1,10 +1,4 @@
-// Phase 2 — Verrou 0 : endpoint legacy, comportement observable STRICTEMENT INCHANGÉ. Résout
-// l'identité par l'en-tête x-shopify-shop-domain (comme avant), délègue tout le traitement
-// métier au cœur partagé (lib/shopify/webhook-core.ts) — le cœur ne lit ni en-tête ni jeton ni
-// URL, il reçoit une boutique déjà résolue.
-//
-// SHOPIFY-WEBHOOKS-PER-SHOP-1B / G7 — `app/uninstalled` passe, ici aussi, par la désinstallation
-// ORDONNÉE : `X-Shopify-Triggered-At` (non signé, H1) est transmis au cœur tel que reçu.
+// The global uninstall endpoint identifies shops using the signed body.
 import { checkRateLimit } from '@/lib/security/rate-limit';
 import { identifyValidatingApps } from '@/lib/shopify/adapter';
 import {
@@ -107,13 +101,9 @@ type SignedShopDomainResult =
 //
 // Contrat : le shop_domain du CORPS est la seule source de confiance ; le header n'est comparé à
 // titre de garde-fou. Toute divergence, ou absence des deux, refuse AVANT toute écriture.
-// `allowHeaderFallback` n'existe que pour app/uninstalled, dont le corps peut arriver vide selon
-// le SDK Shopify (comportement Shopify externe, non vérifiable depuis ce dépôt) — ne jamais le
-// passer à true pour un autre appelant.
 function resolveSignedShopDomain(
   headerShopDomain: string | null,
   payload: unknown,
-  { allowHeaderFallback = false }: { allowHeaderFallback?: boolean } = {},
 ): SignedShopDomainResult {
   const bodyShopDomain = isRecord(payload)
     ? (stringField(payload, 'shop_domain') ?? stringField(payload, 'myshopify_domain'))
@@ -124,10 +114,6 @@ function resolveSignedShopDomain(
       return { ok: false, reason: 'mismatch' };
     }
     return { ok: true, shopDomain: bodyShopDomain };
-  }
-
-  if (allowHeaderFallback && headerShopDomain) {
-    return { ok: true, shopDomain: headerShopDomain };
   }
 
   return { ok: false, reason: 'missing' };
@@ -205,9 +191,7 @@ async function resolveLegacyShopForTopic(
 
   if (isSignedShopDomainTopic(topic)) {
     // Seul `app/uninstalled` arrive ici (les topics RGPD sont traités ci-dessus).
-    const resolved = resolveSignedShopDomain(headerShopDomain, payload, {
-      allowHeaderFallback: true,
-    });
+    const resolved = resolveSignedShopDomain(headerShopDomain, payload);
 
     if (!resolved.ok) {
       const errorCode =
@@ -216,7 +200,6 @@ async function resolveLegacyShopForTopic(
           : 'shopify_uninstall_shop_domain_missing';
       logWebhookError(`[webhook] ${topic} shop domain ${resolved.reason}`, {
         topic,
-        headerShopDomain,
       });
       return { ok: false, errorCode };
     }
@@ -308,12 +291,6 @@ async function runWebhookEvent({
     webhookId,
     triggeredAt,
     validatedClientId,
-    // SHOPIFY-WEBHOOKS-PER-SHOP-1B / G7 — ce chemin GLOBAL reste résolu par l'EN-TÊTE : pour
-    // `app/uninstalled`, ce domaine peut venir de `x-shopify-shop-domain`, NON SIGNÉ (D20b). La
-    // désinstallation y passe par la même primitive ordonnée que le chemin opaque : le risque de
-    // désinstallation tardive est RÉDUIT à la marge et aux hypothèses H1 et H2, jamais fermé. Il
-    // ne le sera qu'au retrait de l'abonnement global (E11) ; ne jamais présenter ce domaine comme
-    // authentifié.
     resolvedShopDomain: resolution.shopDomain,
   });
 }
@@ -337,6 +314,22 @@ export async function POST(request: Request) {
     // Le comportement historique pour un JSON invalide reste décidé après l'authentification.
   }
 
+  // L'en-tête n'est pas signé : authentifier d'abord, puis exiger une identité dans le corps.
+  let uninstallClientId: string | null = null;
+  if (topic === 'app/uninstalled') {
+    const validatingApps = identifyValidatingApps(rawBody, hmacHeader, getRegisteredShopifyApps());
+    if (validatingApps.length !== 1) {
+      logWebhookError('[webhook] invalid hmac', { topic });
+      return new Response(null, { status: 401 });
+    }
+    uninstallClientId = validatingApps[0].clientId;
+    const domain = resolveSignedShopDomain(shopDomain, payload);
+    if (!domain.ok) {
+      logWebhookError(`[webhook] uninstall shop domain ${domain.reason}`, { topic });
+      return ok();
+    }
+  }
+
   // Multi-app : pour les topics dont le corps signé porte le domaine, la boutique du corps est la
   // seule source pour choisir l'app. Un domaine connu avec un client_id non enregistré n'a donc
   // aucun secret candidat. Si aucune boutique ne peut être résolue, on conserve le fallback
@@ -346,7 +339,9 @@ export async function POST(request: Request) {
     registeredSecrets.length > 0 ? registeredSecrets : [process.env.SHOPIFY_API_SECRET ?? ''];
 
   const headerShop =
-    supabase && shopDomain ? await getShopByDomain({ shopDomain, supabase }) : null;
+    topic !== 'app/uninstalled' && supabase && shopDomain
+      ? await getShopByDomain({ shopDomain, supabase })
+      : null;
   const headerApp = headerShop ? getShopifyAppForShop(headerShop.shopify_client_id) : null;
 
   const bodySignedDomain = isSignedShopDomainTopic(topic)
@@ -376,25 +371,14 @@ export async function POST(request: Request) {
 
   // HMAC vérifié AVANT tout traitement.
   //
-  // SHOPIFY-EXPIRING-TOKENS-01 — `app/uninstalled` doit transmettre l'app dont le HMAC a été
-  // validé à la garde d'app de `uninstall_shopify_shop_fenced`. Avec `bodyApp`, c'est lui : le
-  // HMAC n'est vérifié que contre son secret. Sans `bodyApp` (corps sans domaine, repli sur
-  // l'en-tête ; ou boutique inconnue), `verifyWebhookHmacAnySecret` ne rendait qu'un booléen :
-  // l'app n'était jamais identifiée. Ce sous-chemin passe par `identifyValidatingApps` — la
-  // fonction qu'utilise déjà l'endpoint opaque (app/api/shopify/ingest/[token]/route.ts) — et
-  // exige EXACTEMENT une correspondance : zéro, ou deux apps et plus (identité ambiguë), refusent
-  // en 401, jamais un choix arbitraire. La vérification elle-même n'est pas réécrite.
   let validatedClientId: string | null = null;
   let hmacValid: boolean;
-  if (isSignedShopDomainTopic(topic) && bodyApp) {
+  if (topic === 'app/uninstalled') {
+    hmacValid = !bodyShopKnownButAppUnknown && (!bodyApp || bodyApp.clientId === uninstallClientId);
+    validatedClientId = hmacValid ? uninstallClientId : null;
+  } else if (isSignedShopDomainTopic(topic) && bodyApp) {
     hmacValid = verifyWebhookHmac(rawBody, hmacHeader, bodyApp.clientSecret);
     validatedClientId = hmacValid ? bodyApp.clientId : null;
-  } else if (topic === 'app/uninstalled') {
-    const validatingApps = bodyShopKnownButAppUnknown
-      ? []
-      : identifyValidatingApps(rawBody, hmacHeader, getRegisteredShopifyApps());
-    hmacValid = validatingApps.length === 1;
-    validatedClientId = hmacValid ? validatingApps[0].clientId : null;
   } else {
     hmacValid =
       hmacSecrets.length > 0 && verifyWebhookHmacAnySecret(rawBody, hmacHeader, hmacSecrets);
@@ -421,7 +405,8 @@ export async function POST(request: Request) {
 
   // Contexte boutique/tenant pour la ligne de dédup (résolution légère par domaine).
   // On réutilise la boutique déjà chargée pour le routage HMAC quand le domaine concorde.
-  const resolvedShopDomain = resolveShopDomain(shopDomain, payload);
+  const resolvedShopDomain =
+    topic === 'app/uninstalled' ? bodyShopDomain : resolveShopDomain(shopDomain, payload);
   if (resolvedShopDomain) {
     const rateLimit = await checkRateLimit('shopify_webhook', `webhook:${resolvedShopDomain}`);
     if (!rateLimit.ok) {

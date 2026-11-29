@@ -740,11 +740,30 @@ test.describe('incident cross-tenant resolveShopDomain — rejeu forgé refusé 
         body: { shop_domain: shopDomainC }, // corps réellement signé pour l'ATTAQUANT
         triggeredAt: '2026-08-23T10:00:00Z',
       });
-      // La réponse HTTP est toujours 2xx (traitement dans after()) : ne rien en déduire.
       expect(res.status()).toBe(200);
 
-      const event = await waitForTerminalWebhookEvent(admin, webhookId);
-      expect(event.last_error_code).toBe('shopify_uninstall_shop_domain_mismatch');
+      const { data: event } = await admin
+        .from('webhook_event')
+        .select('id')
+        .eq('shopify_webhook_id', webhookId)
+        .maybeSingle();
+      expect(event).toBeNull();
+
+      const missingId = `${webhookId}-missing`;
+      const missing = await postWebhook(request, {
+        topic: 'app/uninstalled',
+        shopDomain: shopDomainA,
+        webhookId: missingId,
+        body: { id: 42 },
+        triggeredAt: '2026-08-23T10:00:00Z',
+      });
+      expect(missing.status()).toBe(200);
+      const { data: missingEvent } = await admin
+        .from('webhook_event')
+        .select('id')
+        .eq('shopify_webhook_id', missingId)
+        .maybeSingle();
+      expect(missingEvent).toBeNull();
 
       const after = await admin
         .from('shop')
