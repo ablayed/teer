@@ -790,7 +790,7 @@ test('parité app/uninstalled : shop.status et store_connection.status identique
       topic: 'app/uninstalled',
       shopDomain: legacyShop.shopDomain,
       webhookId: legacyWebhookId,
-      body: { id: 1, name: legacyShop.shopDomain, domain: legacyShop.shopDomain },
+      body: { id: 1, name: legacyShop.shopDomain, shop_domain: legacyShop.shopDomain },
       triggeredAt: '2026-08-26T09:00:01Z',
     });
     expect(legacyRes.status()).toBe(200);

@@ -128,9 +128,9 @@ function headersFor(delivery: Delivery, rawBody: string): Record<string, string>
   return headers;
 }
 
-// Chemin GLOBAL : endpoint historique, boutique résolue par l'en-tête (D20b).
+// Chemin GLOBAL : la boutique est identifiée par le domaine du corps signé.
 async function deliverGlobal(delivery: Delivery): Promise<Response> {
-  const rawBody = JSON.stringify(delivery.body ?? {});
+  const rawBody = JSON.stringify(delivery.body ?? { shop_domain: delivery.domain });
   const response = await legacyPost(
     new Request('http://localhost:3000/api/shopify/webhooks', {
       method: 'POST',
@@ -394,7 +394,7 @@ describe('W6 — livraison tardive de la désinstallation n°1 après une réins
           shop_id: shop.shopId,
           merchant_account_id: tenant.merchantAccountId,
           triggered_at: eventAt,
-          payload: {},
+          payload: path === 'global' ? { shop_domain: shop.domain } : {},
           status: 'retryable',
           attempt_count: 1,
           next_attempt_at: ago(60),
