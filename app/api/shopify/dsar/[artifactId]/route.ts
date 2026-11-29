@@ -1,15 +1,18 @@
 import {
   PcdAccessControlError,
   consumePcdQuota,
+  isPcdQuotaShopForbidden,
   requireRecentAuthentication,
 } from '@/lib/security/pcd-access-controls';
 import {
+  DsarAuthorizationError,
   issuePrivateDsarDownloadAuthorization,
   writePcdAccessAuditThroughDsarRoute,
 } from '@/lib/shopify/dsar';
 import type { Database } from '@/lib/supabase/database.types';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isAuthSessionMissingError } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
@@ -23,8 +26,15 @@ export async function GET(
   const auditClient = supabase as unknown as SupabaseClient<Database>;
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
 
+  if (authError) {
+    if (isAuthSessionMissingError(authError)) {
+      return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+    }
+    return NextResponse.json({ error: 'control_unavailable' }, { status: 503 });
+  }
   if (!user) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
@@ -37,7 +47,10 @@ export async function GET(
     .maybeSingle();
 
   const member = memberData as { merchant_account_id: string; role: string } | null;
-  if (memberError || !member || !['owner', 'manager'].includes(member.role)) {
+  if (memberError) {
+    return NextResponse.json({ error: 'control_unavailable' }, { status: 503 });
+  }
+  if (!member || !['owner', 'manager'].includes(member.role)) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
@@ -59,11 +72,13 @@ export async function GET(
   } catch (error) {
     const status =
       error instanceof PcdAccessControlError
-        ? error.code === 'recent_authentication_required'
-          ? 401
-          : error.code === 'quota_exceeded'
-            ? 429
-            : 503
+        ? isPcdQuotaShopForbidden(error)
+          ? 404
+          : error.code === 'recent_authentication_required'
+            ? 401
+            : error.code === 'quota_exceeded'
+              ? 429
+              : 503
         : 503;
     try {
       await writePcdAccessAuditThroughDsarRoute(request, auditClient, {
@@ -85,7 +100,16 @@ export async function GET(
       // Aucun artefact ni jeton n'est retourné.
     }
     return NextResponse.json(
-      { error: status === 429 ? 'rate_limited' : 'reauthentication_required' },
+      {
+        error:
+          status === 404
+            ? 'artifact_unavailable'
+            : status === 429
+              ? 'rate_limited'
+              : status === 401
+                ? 'reauthentication_required'
+                : 'control_unavailable',
+      },
       { status },
     );
   }
@@ -121,7 +145,7 @@ export async function GET(
       },
       { headers: { 'cache-control': 'private, no-store, max-age=0', pragma: 'no-cache' } },
     );
-  } catch {
+  } catch (error) {
     try {
       await writePcdAccessAuditThroughDsarRoute(request, auditClient, {
         tenantId: member.merchant_account_id,
@@ -139,6 +163,10 @@ export async function GET(
     } catch {
       // L'accès reste refusé ; aucun artefact ni URL n'est retourné.
     }
-    return NextResponse.json({ error: 'artifact_unavailable' }, { status: 404 });
+    const forbidden = error instanceof DsarAuthorizationError && error.forbidden;
+    return NextResponse.json(
+      { error: forbidden ? 'artifact_unavailable' : 'control_unavailable' },
+      { status: forbidden ? 404 : 503 },
+    );
   }
 }

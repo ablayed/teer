@@ -13,6 +13,28 @@ export const SHOPIFY_DSAR_BUCKET = 'shopify-dsar';
 export const DSAR_MAX_TTL_SECONDS = 24 * 60 * 60;
 export const DSAR_TEST_AUDIT_FAILURE_HEADER = 'x-teer-e2e-force-audit-failure';
 
+export class DsarAuthorizationError extends Error {
+  constructor(
+    readonly forbidden: boolean,
+    message: string,
+    options?: { cause?: unknown },
+  ) {
+    super(message, options);
+    this.name = 'DsarAuthorizationError';
+  }
+}
+
+function dsarAuthorizationError(
+  error: { code?: string; message?: string } | null,
+  message: string,
+): DsarAuthorizationError {
+  return new DsarAuthorizationError(
+    error?.code === '42501' && error.message === 'dsar_download_authorization_forbidden',
+    message,
+    { cause: error ?? undefined },
+  );
+}
+
 type AdminClient = SupabaseClient<Database>;
 
 export function isDsarAuditFailureTestHookEnabled(request: Request): boolean {
@@ -186,7 +208,7 @@ export async function issuePrivateDsarDownloadAuthorization(
   });
   const row = Array.isArray(data) ? data[0] : null;
   if (error || !row) {
-    throw new Error('dsar_download_authorization_failed');
+    throw dsarAuthorizationError(error, 'dsar_download_authorization_failed');
   }
 
   return { downloadToken: row.download_token, expiresAt: row.expires_at };
@@ -214,7 +236,7 @@ export async function consumePrivateDsarDownloadAuthorization(
   });
   const row = Array.isArray(data) ? data[0] : null;
   if (error || !row) {
-    throw new Error('dsar_download_authorization_forbidden');
+    throw dsarAuthorizationError(error, 'dsar_download_authorization_forbidden');
   }
 
   return {
