@@ -8,6 +8,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Database } from '@/lib/supabase/database.types';
+import { insertLegacyInvalidOrderLine } from '@/tests/helpers/legacy-invalid-order-line';
 import { callStockMovementEngine } from '@/tests/helpers/stock-movement-engine';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -17,6 +18,7 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 const anonKey = process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
 const password = 'atomicity-test-pw-3b';
 const createdUserIds: string[] = [];
+const legacyLineIds: string[] = [];
 
 const skipIfNoServiceRole = !serviceRoleKey ? it.skip : it;
 
@@ -239,6 +241,11 @@ async function createOrderWithLine(
 afterEach(async () => {
   if (!serviceRoleKey) return;
   const admin = adminClient();
+  if (legacyLineIds.length) {
+    const removed = await admin.from('order_line').delete().in('id', legacyLineIds);
+    if (removed.error) throw removed.error;
+    legacyLineIds.length = 0;
+  }
   for (const id of createdUserIds) {
     await admin.auth.admin.deleteUser(id);
   }
@@ -696,13 +703,18 @@ describe('rollback : échec post_stock_movement rollback la transition', () => {
 
       // Produit appartenant à un SECOND marchand : le guard de post_stock_movement
       // (« product not found for this merchant account ») lèvera une exception
-      // → rollback complet de transition_order. product_id reste non-null
-      // (FK satisfaite), donc on teste bien le rollback et non le skip de ligne.
+      // → rollback complet de transition_order. La fixture locale simule une
+      // ancienne ligne incohérente malgré la nouvelle FK, pour garder ce test de défense.
       const foreign = await createOwnerFixture('rollback-foreign');
       const foreignProductId = await createProduct(foreign.admin, foreign.merchantAccountId);
 
       // Ordre du marchand A avec une ligne matched pointant vers le produit de B.
-      const orderId = await createOrderWithLine(admin, merchantAccountId, userId, foreignProductId);
+      const orderId = await createOrderWithLine(admin, merchantAccountId, userId, null);
+      const cleanup = await admin.from('order_line').delete().eq('order_id', orderId);
+      expect(cleanup.error).toBeNull();
+      legacyLineIds.push(
+        await insertLegacyInvalidOrderLine(merchantAccountId, orderId, foreignProductId, 3),
+      );
 
       const client = await signIn(email);
       const { data: newStatus, error } = await transitionRpc(client)('transition_order', {
@@ -731,6 +743,12 @@ describe('rollback : échec post_stock_movement rollback la transition', () => {
         .eq('order_id', orderId);
 
       expect(movements).toHaveLength(0);
+      const removedLegacy = await admin
+        .from('order_line')
+        .delete()
+        .eq('order_id', orderId)
+        .eq('product_id', foreignProductId);
+      expect(removedLegacy.error).toBeNull();
     },
   );
 });
