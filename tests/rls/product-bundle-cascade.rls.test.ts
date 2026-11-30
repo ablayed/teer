@@ -16,6 +16,7 @@
  */
 
 import type { Database } from '@/lib/supabase/database.types';
+import { insertLegacyInvalidOrderLine } from '@/tests/helpers/legacy-invalid-order-line';
 import { callStockMovementEngine } from '@/tests/helpers/stock-movement-engine';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -25,6 +26,7 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 const anonKey = process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
 const password = 'bundle-cascade-test-pw';
 const createdUserIds: string[] = [];
+const legacyLineIds: string[] = [];
 
 const skipIfNoServiceRole = !serviceRoleKey ? it.skip : it;
 
@@ -245,6 +247,11 @@ async function readMovements(admin: AdminClient, productId: string, movementType
 afterEach(async () => {
   if (!serviceRoleKey) return;
   const admin = adminClient();
+  if (legacyLineIds.length) {
+    const removed = await admin.from('order_line').delete().in('id', legacyLineIds);
+    if (removed.error) throw removed.error;
+    legacyLineIds.length = 0;
+  }
   for (const id of createdUserIds) {
     await admin.auth.admin.deleteUser(id);
   }
@@ -698,17 +705,12 @@ describe('atomicité : une erreur dans le même appel transition_order annule la
       });
       expect(scheduled.error).toBeNull();
 
-      // Ajoute la ligne cross-tenant juste avant l'appel qui va échouer, pour ne pas
+      // Simule une ancienne ligne incohérente juste avant l'appel qui va échouer, pour ne pas
       // faire échouer confirmer/programmer (reserve/release ne cascadent pas les bundles —
       // hors scope PR1 — donc ces étapes précédentes doivent réussir normalement).
-      await admin.from('order_line').insert({
-        merchant_account_id: merchantAccountId,
-        order_id: orderId,
-        product_id: foreignProductId,
-        raw_title: 'Ligne cross-tenant (fault injection)',
-        qty: 1,
-        match_status: 'matched',
-      });
+      legacyLineIds.push(
+        await insertLegacyInvalidOrderLine(merchantAccountId, orderId, foreignProductId, 1),
+      );
 
       const dispatch = await transitionRpc(client)('transition_order', {
         p_actor: userId,
@@ -744,6 +746,12 @@ describe('atomicité : une erreur dans le même appel transition_order annule la
       // #3, reste seul présent sur le bundle — attendu, cf. test précédent).
       expect(await readMovements(admin, bundleId, 'dispatch')).toHaveLength(0);
       expect(await readMovements(admin, bundleId, 'order_assignment_commit')).toHaveLength(0);
+      const removedLegacy = await admin
+        .from('order_line')
+        .delete()
+        .eq('order_id', orderId)
+        .eq('product_id', foreignProductId);
+      expect(removedLegacy.error).toBeNull();
     },
   );
 });

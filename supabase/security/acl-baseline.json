@@ -503,6 +503,23 @@
     {
       "aclIsDefault": false,
       "anonExec": false,
+      "args": "p_order orders",
+      "authenticatedExec": true,
+      "key": "public.customer_id(p_order orders)",
+      "name": "customer_id",
+      "owner": "postgres",
+      "parallelSafety": "unsafe",
+      "proaclSorted": "authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres",
+      "returnType": "customer",
+      "schema": "public",
+      "searchPathConfig": "search_path=\"\"",
+      "securityDefiner": false,
+      "serviceRoleExec": true,
+      "volatility": "stable"
+    },
+    {
+      "aclIsDefault": false,
+      "anonExec": false,
       "args": "p_ts timestamp with time zone",
       "authenticatedExec": true,
       "key": "public.customer_reliability_decay_anchor(p_ts timestamp with time zone)",
@@ -584,6 +601,23 @@
       "securityDefiner": false,
       "serviceRoleExec": true,
       "volatility": "immutable"
+    },
+    {
+      "aclIsDefault": false,
+      "anonExec": false,
+      "args": "",
+      "authenticatedExec": false,
+      "key": "public.derive_order_child_shop()",
+      "name": "derive_order_child_shop",
+      "owner": "postgres",
+      "parallelSafety": "unsafe",
+      "proaclSorted": "postgres=X/postgres,service_role=X/postgres",
+      "returnType": "trigger",
+      "schema": "public",
+      "searchPathConfig": "search_path=\"\"",
+      "securityDefiner": true,
+      "serviceRoleExec": true,
+      "volatility": "volatile"
     },
     {
       "aclIsDefault": false,
@@ -1451,6 +1485,23 @@
       "securityDefiner": false,
       "serviceRoleExec": true,
       "volatility": "volatile"
+    },
+    {
+      "aclIsDefault": false,
+      "anonExec": false,
+      "args": "p_transition order_state_transition",
+      "authenticatedExec": true,
+      "key": "public.order_id(p_transition order_state_transition)",
+      "name": "order_id",
+      "owner": "postgres",
+      "parallelSafety": "unsafe",
+      "proaclSorted": "authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres",
+      "returnType": "orders",
+      "schema": "public",
+      "searchPathConfig": "search_path=\"\"",
+      "securityDefiner": false,
+      "serviceRoleExec": true,
+      "volatility": "stable"
     },
     {
       "aclIsDefault": false,

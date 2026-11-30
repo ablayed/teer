@@ -130,10 +130,10 @@ export type Database = {
           },
           {
             foreignKeyName: 'call_log_order_id_fkey';
-            columns: ['order_id'];
+            columns: ['merchant_account_id', 'shop_id', 'order_id'];
             isOneToOne: false;
             referencedRelation: 'orders';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'shop_id', 'id'];
           },
           {
             foreignKeyName: 'call_log_shop_tenant_fk';
@@ -419,17 +419,17 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'delivery_address_customer_id_fkey';
-            columns: ['customer_id'];
+            columns: ['merchant_account_id', 'shop_id', 'customer_id'];
             isOneToOne: false;
             referencedRelation: 'customer';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'shop_id', 'id'];
           },
           {
             foreignKeyName: 'delivery_address_customer_id_fkey';
-            columns: ['customer_id'];
+            columns: ['merchant_account_id', 'shop_id', 'customer_id'];
             isOneToOne: false;
             referencedRelation: 'customer_reliability_scored';
-            referencedColumns: ['customer_id'];
+            referencedColumns: ['merchant_account_id', 'shop_id', 'customer_id'];
           },
           {
             foreignKeyName: 'delivery_address_merchant_account_id_fkey';
@@ -440,10 +440,10 @@ export type Database = {
           },
           {
             foreignKeyName: 'delivery_address_order_id_fkey';
-            columns: ['order_id'];
+            columns: ['merchant_account_id', 'shop_id', 'order_id'];
             isOneToOne: false;
             referencedRelation: 'orders';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'shop_id', 'id'];
           },
           {
             foreignKeyName: 'delivery_address_shop_tenant_fk';
@@ -1276,17 +1276,17 @@ export type Database = {
           },
           {
             foreignKeyName: 'order_line_order_id_fkey';
-            columns: ['order_id'];
+            columns: ['merchant_account_id', 'shop_id', 'order_id'];
             isOneToOne: false;
             referencedRelation: 'orders';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'shop_id', 'id'];
           },
           {
             foreignKeyName: 'order_line_product_id_fkey';
-            columns: ['product_id'];
+            columns: ['merchant_account_id', 'product_id'];
             isOneToOne: false;
             referencedRelation: 'product';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'id'];
           },
           {
             foreignKeyName: 'order_line_shop_tenant_fk';
@@ -1348,10 +1348,10 @@ export type Database = {
           },
           {
             foreignKeyName: 'order_state_transition_order_id_fkey';
-            columns: ['order_id'];
+            columns: ['merchant_account_id', 'shop_id', 'order_id'];
             isOneToOne: false;
             referencedRelation: 'orders';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'shop_id', 'id'];
           },
           {
             foreignKeyName: 'order_state_transition_shop_tenant_fk';
@@ -1514,17 +1514,17 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'orders_customer_id_fkey';
-            columns: ['customer_id'];
+            columns: ['merchant_account_id', 'customer_id'];
             isOneToOne: false;
             referencedRelation: 'customer';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'id'];
           },
           {
             foreignKeyName: 'orders_customer_id_fkey';
-            columns: ['customer_id'];
+            columns: ['merchant_account_id', 'customer_id'];
             isOneToOne: false;
             referencedRelation: 'customer_reliability_scored';
-            referencedColumns: ['customer_id'];
+            referencedColumns: ['merchant_account_id', 'customer_id'];
           },
           {
             foreignKeyName: 'orders_merchant_account_id_fkey';
@@ -3892,6 +3892,33 @@ export type Database = {
       };
       current_member_role: { Args: { p_account: string }; Returns: string };
       current_shop_role: { Args: { p_shop_id: string }; Returns: string };
+      customer_id: {
+        Args: { p_order: Database['public']['Tables']['orders']['Row'] };
+        Returns: {
+          address: Json | null;
+          created_at: string;
+          first_name: string | null;
+          full_name: string | null;
+          id: string;
+          last_name: string | null;
+          merchant_account_id: string;
+          phone: string | null;
+          phone_e164: string | null;
+          shipping_address: Json | null;
+          shop_id: string;
+          shopify_customer_gids: Json;
+          shopify_customer_id: string | null;
+          shopify_last_activity_at: string | null;
+          source: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: 'orders';
+          to: 'customer';
+          isOneToOne: true;
+          isSetofReturn: true;
+        };
+      };
       customer_reliability_decay_anchor: {
         Args: { p_ts: string };
         Returns: number;
@@ -4594,6 +4621,64 @@ export type Database = {
           connection_id: string;
           outcome: string;
         }[];
+      };
+      order_id: {
+        Args: {
+          p_transition: Database['public']['Tables']['order_state_transition']['Row'];
+        };
+        Returns: {
+          assigned_driver_id: string | null;
+          attempt_count: number | null;
+          call_confirmed_at: string | null;
+          call_state: string | null;
+          cancel_reason: string | null;
+          cancel_reasons: string[] | null;
+          cart_locally_modified_at: string | null;
+          cash_collectable_minor: number | null;
+          cash_collected_at: string | null;
+          cash_state: string | null;
+          cod_status: string;
+          created_at: string;
+          created_at_shopify: string | null;
+          currency: string;
+          customer_id: string | null;
+          delivery_fee_minor: number;
+          delivery_state: string | null;
+          financial_status: string | null;
+          fulfillment_status: string | null;
+          id: string;
+          items_summary: Json | null;
+          merchant_account_id: string;
+          next_action_at: string | null;
+          next_contact_at: string | null;
+          note: string | null;
+          order_number: string | null;
+          order_state: string | null;
+          payment_channel_at_delivery: string | null;
+          pcd_finalized_at: string | null;
+          returned_at: string | null;
+          scheduled_for: string | null;
+          shipping_address: Json | null;
+          shop_id: string;
+          shopify_cancelled_at: string | null;
+          shopify_financial_status: string | null;
+          shopify_fulfillment_status: string | null;
+          shopify_line_item_attributes: Json | null;
+          shopify_order_attributes: Json | null;
+          shopify_order_id: string | null;
+          shopify_updated_at: string | null;
+          sort_at: string | null;
+          source: string | null;
+          store_connection_id: string | null;
+          total_amount: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: 'order_state_transition';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: true;
+        };
       };
       order_items_search_text: { Args: { p_items: Json }; Returns: string };
       orders_view_counts: {
