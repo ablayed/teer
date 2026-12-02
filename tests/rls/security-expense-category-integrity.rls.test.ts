@@ -93,6 +93,37 @@ it('positive: owner A creates an expense under category A', async () => {
   expect(result?.data?.ok).toBe(true);
 });
 
+it('ignore les champs supplémentaires privilégiés lors de la création de dépense', async () => {
+  const forgedId = randomUUID();
+  const submitted = {
+    ...payload(actors[0].categoryId),
+    merchant_account_id: actors[1].tenantId,
+    shop_id: randomUUID(),
+    role: 'owner',
+    status: 'approved',
+    amount_minor: 987654,
+    created_by: actors[1].userId,
+    id: forgedId,
+    is_admin: true,
+  };
+  const result = await createExpenseAction(submitted);
+  expect(result?.data?.ok).toBe(true);
+  if (!result?.data?.ok) throw new Error('expense creation failed');
+  const persisted = await admin
+    .from('expense')
+    .select('id,merchant_account_id,created_by,amount_minor')
+    .eq('id', result.data.id)
+    .single();
+  expect(persisted.error).toBeNull();
+  expect(persisted.data).toEqual({
+    id: result.data.id,
+    merchant_account_id: actors[0].tenantId,
+    created_by: actors[0].userId,
+    amount_minor: 100,
+  });
+  expect(result.data.id).not.toBe(forgedId);
+});
+
 it('positive: own expense remains editable and visible in the financial report', async () => {
   const created = await createExpenseAction(payload(actors[0].categoryId));
   assert.ok(created?.data?.ok, 'own category must remain writable');

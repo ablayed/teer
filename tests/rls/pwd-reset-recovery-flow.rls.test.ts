@@ -201,6 +201,8 @@ describe('PWD-RESET-01 — parcours complet contre le vrai GoTrue', () => {
     const sessionB = await signIn(email, OLD_PASSWORD);
     expect(sessionA.body.access_token).toBeTruthy();
     expect(sessionB.body.access_token).toBeTruthy();
+    expect(sessionA.body.refresh_token).toBeTruthy();
+    expect(sessionB.body.refresh_token).toBeTruthy();
 
     cookieJar.clear();
     await clearMailbox();
@@ -265,6 +267,14 @@ describe('PWD-RESET-01 — parcours complet contre le vrai GoTrue', () => {
         headers: { apikey: ANON_KEY, Authorization: `Bearer ${session.body.access_token}` },
       });
       expect(probe.status, 'les sessions antérieures doivent être coupées').toBe(403);
+      const refreshed = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: session.body.refresh_token }),
+      });
+      expect(refreshed.ok, 'les anciens jetons de rafraîchissement doivent être refusés').toBe(
+        false,
+      );
     }
 
     // 9. Le nouveau mot de passe fonctionne, l'ancien non.
