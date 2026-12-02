@@ -124,6 +124,44 @@ it('ignore les champs supplémentaires privilégiés lors de la création de dé
   expect(result.data.id).not.toBe(forgedId);
 });
 
+it('la modification et la suppression ignorent les champs supplémentaires privilégiés', async () => {
+  const created = await createExpenseAction(payload(actors[0].categoryId));
+  assert.ok(created?.data?.ok, 'own expense creation must succeed');
+  const extra = {
+    merchant_account_id: actors[1].tenantId,
+    shop_id: randomUUID(),
+    created_by: actors[1].userId,
+    amount_minor: 999999,
+    role: 'owner',
+    status: 'approved',
+    is_admin: true,
+  };
+  const changed = await updateExpenseAction({
+    ...payload(actors[0].categoryId),
+    id: created.data.id,
+    amountMinor: 300,
+    ...extra,
+  });
+  expect(changed?.data?.ok).toBe(true);
+  const row = await admin
+    .from('expense')
+    .select('merchant_account_id,created_by,amount_minor')
+    .eq('id', created.data.id)
+    .single();
+  expect(row.error).toBeNull();
+  expect(row.data).toEqual({
+    merchant_account_id: actors[0].tenantId,
+    created_by: actors[0].userId,
+    amount_minor: 300,
+  });
+  const { deleteExpenseAction } = await import('@/lib/actions/expenses');
+  const removed = await deleteExpenseAction({ id: created.data.id, ...extra });
+  expect(removed?.data?.ok).toBe(true);
+  const remaining = await admin.from('expense').select('id').eq('id', created.data.id);
+  expect(remaining.error).toBeNull();
+  expect(remaining.data).toEqual([]);
+});
+
 it('positive: own expense remains editable and visible in the financial report', async () => {
   const created = await createExpenseAction(payload(actors[0].categoryId));
   assert.ok(created?.data?.ok, 'own category must remain writable');

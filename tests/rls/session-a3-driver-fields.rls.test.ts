@@ -15,9 +15,13 @@ vi.mock('@/lib/env', () => ({
   },
 }));
 
-const { createDriverAction, inviteMemberAction } = await import('@/lib/actions/team');
-const { purchaseInAction } = await import('@/lib/actions/stock');
-const { createManualOrderAction } = await import('@/lib/actions/orders');
+const { createDriverAction, updateDriverAction, removeDriverAction, inviteMemberAction } =
+  await import('@/lib/actions/team');
+const { purchaseInAction, manualAdjustmentAction, setLowStockThresholdAction } = await import(
+  '@/lib/actions/stock'
+);
+const { createManualOrderAction, setOrderNoteAction, updateOrderAmountsAction, logCallAction } =
+  await import('@/lib/actions/orders');
 const { recordSettlementAction } = await import('@/lib/actions/finance');
 const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
@@ -302,5 +306,217 @@ describe.skipIf(!key)('A3 — champs supplémentaires livreur', () => {
       status: 'pending',
     });
     expect(row.data?.id).not.toBe(forged);
+  });
+
+  it('modifier puis supprimer un livreur ne prend pas en compte les champs forgés', async () => {
+    const created = await admin
+      .from('driver')
+      .insert({
+        merchant_account_id: actors[0].merchant,
+        full_name: 'Livreur initial',
+        phone: '+221770000004',
+      })
+      .select('id')
+      .single();
+    expect(created.error).toBeNull();
+    if (!created.data) throw new Error('driver fixture missing');
+    const extra = {
+      merchant_account_id: actors[1].merchant,
+      shop_id: actors[1].shop,
+      user_id: actors[1].id,
+      role: 'owner',
+      status: 'approved',
+      is_admin: true,
+      created_by: actors[1].id,
+      amount_minor: 999999,
+    };
+    const changed = await updateDriverAction({
+      driverId: created.data.id,
+      fullName: 'Livreur modifié',
+      phone: '+221770000005',
+      ...extra,
+    });
+    expect(changed?.data?.ok).toBe(true);
+    const row = await admin
+      .from('driver')
+      .select('merchant_account_id,user_id,full_name,is_active')
+      .eq('id', created.data.id)
+      .single();
+    expect(row.error).toBeNull();
+    expect(row.data).toMatchObject({
+      merchant_account_id: actors[0].merchant,
+      user_id: null,
+      full_name: 'Livreur modifié',
+      is_active: true,
+    });
+    const removed = await removeDriverAction({ driverId: created.data.id, ...extra });
+    expect(removed?.data?.ok).toBe(true);
+    const remaining = await admin.from('driver').select('id').eq('id', created.data.id);
+    expect(remaining.error).toBeNull();
+    expect(remaining.data).toEqual([]);
+  });
+
+  it('ajustement et seuil de stock ignorent les champs supplémentaires', async () => {
+    const product = await admin
+      .from('product')
+      .insert({
+        merchant_account_id: actors[0].merchant,
+        shop_id: actors[0].shop,
+        title: 'Stock supplémentaire',
+      })
+      .select('id')
+      .single();
+    expect(product.error).toBeNull();
+    if (!product.data) throw new Error('product fixture missing');
+    const extra = {
+      merchant_account_id: actors[1].merchant,
+      shop_id: actors[1].shop,
+      created_by: actors[1].id,
+      id: crypto.randomUUID(),
+      role: 'owner',
+      status: 'approved',
+      is_admin: true,
+      unit_cost: 999999,
+    };
+    const moved = await manualAdjustmentAction({ productId: product.data.id, qty: 4, ...extra });
+    expect(moved?.data?.ok).toBe(true);
+    const threshold = await setLowStockThresholdAction({
+      productId: product.data.id,
+      threshold: 2,
+      ...extra,
+    });
+    expect(threshold?.data?.ok).toBe(true);
+    const stock = await admin
+      .from('product_stock')
+      .select('merchant_account_id,shop_id,qty_on_hand,low_stock_threshold')
+      .eq('product_id', product.data.id)
+      .single();
+    expect(stock.error).toBeNull();
+    expect(stock.data).toMatchObject({
+      merchant_account_id: actors[0].merchant,
+      shop_id: actors[0].shop,
+      qty_on_hand: 4,
+      low_stock_threshold: 2,
+    });
+    const movement = await admin
+      .from('stock_movement')
+      .select('id,created_by,merchant_account_id,shop_id,qty')
+      .eq('product_id', product.data.id)
+      .single();
+    expect(movement.error).toBeNull();
+    expect(movement.data).toMatchObject({
+      created_by: actors[0].id,
+      merchant_account_id: actors[0].merchant,
+      shop_id: actors[0].shop,
+      qty: 4,
+    });
+    expect(movement.data?.id).not.toBe(extra.id);
+  });
+
+  it('note et montants de commande ignorent les champs supplémentaires', async () => {
+    const created = await admin
+      .from('orders')
+      .insert({
+        merchant_account_id: actors[0].merchant,
+        shop_id: actors[0].shop,
+        order_number: `a3-update-${crypto.randomUUID()}`,
+        total_amount: 100,
+        currency: 'XOF',
+        order_state: 'open',
+        call_state: 'to_call',
+        delivery_state: 'unassigned',
+        cash_state: 'not_due',
+      })
+      .select('id')
+      .single();
+    expect(created.error).toBeNull();
+    if (!created.data) throw new Error('order fixture missing');
+    const extra = {
+      merchant_account_id: actors[1].merchant,
+      shop_id: actors[1].shop,
+      created_by: actors[1].id,
+      id: crypto.randomUUID(),
+      role: 'owner',
+      status: 'delivered',
+      order_state: 'completed',
+      total_amount: 999999,
+      is_admin: true,
+    };
+    const note = await setOrderNoteAction({
+      orderId: created.data.id,
+      note: 'Note synthétique',
+      ...extra,
+    });
+    expect(note?.data?.ok).toBe(true);
+    const amounts = await updateOrderAmountsAction({
+      orderId: created.data.id,
+      totalAmount: 250,
+      deliveryFeeMinor: 10,
+      ...extra,
+    });
+    expect(amounts?.data?.ok).toBe(true);
+    const row = await admin
+      .from('orders')
+      .select('merchant_account_id,shop_id,order_state,total_amount,delivery_fee_minor,note')
+      .eq('id', created.data.id)
+      .single();
+    expect(row.error).toBeNull();
+    expect(row.data).toMatchObject({
+      merchant_account_id: actors[0].merchant,
+      shop_id: actors[0].shop,
+      order_state: 'open',
+      total_amount: 250,
+      delivery_fee_minor: 10,
+      note: 'Note synthétique',
+    });
+  });
+
+  it('la journalisation d’appel ignore les identifiants et statuts supplémentaires', async () => {
+    const order = await admin
+      .from('orders')
+      .insert({
+        merchant_account_id: actors[0].merchant,
+        shop_id: actors[0].shop,
+        order_number: `a3-call-${crypto.randomUUID()}`,
+        total_amount: 100,
+        currency: 'XOF',
+        order_state: 'open',
+        call_state: 'to_call',
+        delivery_state: 'unassigned',
+        cash_state: 'not_due',
+      })
+      .select('id')
+      .single();
+    expect(order.error).toBeNull();
+    if (!order.data) throw new Error('order fixture missing');
+    const forged = crypto.randomUUID();
+    const input = {
+      orderId: order.data.id,
+      outcome: 'SANS_REPONSE' as const,
+      merchant_account_id: actors[1].merchant,
+      shop_id: actors[1].shop,
+      agent_user_id: actors[1].id,
+      created_by: actors[1].id,
+      id: forged,
+      role: 'owner',
+      status: 'delivered',
+      is_admin: true,
+      total_amount: 999999,
+    };
+    const result = await logCallAction(input);
+    expect(result?.data?.ok).toBe(true);
+    const call = await admin
+      .from('call_log')
+      .select('id,merchant_account_id,shop_id,agent_user_id,outcome')
+      .eq('order_id', order.data.id)
+      .single();
+    expect(call.error).toBeNull();
+    expect(call.data).toMatchObject({
+      merchant_account_id: actors[0].merchant,
+      shop_id: actors[0].shop,
+      agent_user_id: actors[0].id,
+      outcome: 'SANS_REPONSE',
+    });
+    expect(call.data?.id).not.toBe(forged);
   });
 });
