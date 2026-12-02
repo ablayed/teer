@@ -148,20 +148,25 @@ values
   (${sql(fixture.shopA)}, ${sql(fixture.tenantA)}, 's1d2-a.example.invalid', ${sql(token)}, 'read_orders'),
   (${sql(fixture.shopB)}, ${sql(fixture.tenantB)}, 's1d2-b.example.invalid', ${sql(token)}, 'read_orders');
 
-insert into public.customer (id, merchant_account_id, shopify_customer_id, full_name, phone, shipping_address)
+insert into public.shop_member (merchant_account_id, shop_id, user_id, role)
 values
-  (${sql(fixture.customerA)}, ${sql(fixture.tenantA)}, 's1d2-customer-a', 'S1D2 Synthetic Customer A', '+221770000001', '{"city":"Dakar","line1":"synthetic"}'::jsonb),
-  (${sql(fixture.customerB)}, ${sql(fixture.tenantB)}, 's1d2-customer-b', 'S1D2 Synthetic Customer B', '+221770000002', '{"city":"Dakar","line1":"synthetic"}'::jsonb);
+  (${sql(fixture.tenantA)}, ${sql(fixture.shopA)}, ${sql(fixture.userA)}, 'owner'),
+  (${sql(fixture.tenantB)}, ${sql(fixture.shopB)}, ${sql(fixture.userB)}, 'owner');
+
+insert into public.customer (id, merchant_account_id, shop_id, shopify_customer_id, full_name, phone, shipping_address)
+values
+  (${sql(fixture.customerA)}, ${sql(fixture.tenantA)}, ${sql(fixture.shopA)}, 's1d2-customer-a', 'S1D2 Synthetic Customer A', '+221770000001', '{"city":"Dakar","line1":"synthetic"}'::jsonb),
+  (${sql(fixture.customerB)}, ${sql(fixture.tenantB)}, ${sql(fixture.shopB)}, 's1d2-customer-b', 'S1D2 Synthetic Customer B', '+221770000002', '{"city":"Dakar","line1":"synthetic"}'::jsonb);
 
 insert into public.orders (id, merchant_account_id, shop_id, customer_id, shopify_order_id, order_number, shipping_address)
 values
   (${sql(fixture.orderA)}, ${sql(fixture.tenantA)}, ${sql(fixture.shopA)}, ${sql(fixture.customerA)}, 's1d2-order-a', 'S1D2-A', '{"city":"Dakar","line1":"synthetic"}'::jsonb),
   (${sql(fixture.orderB)}, ${sql(fixture.tenantB)}, ${sql(fixture.shopB)}, ${sql(fixture.customerB)}, 's1d2-order-b', 'S1D2-B', '{"city":"Dakar","line1":"synthetic"}'::jsonb);
 
-insert into public.delivery_address (id, merchant_account_id, customer_id, order_id, quartier_commune, telephone_principal)
+insert into public.delivery_address (id, merchant_account_id, shop_id, customer_id, order_id, quartier_commune, telephone_principal)
 values
-  (${sql(fixture.addressA)}, ${sql(fixture.tenantA)}, ${sql(fixture.customerA)}, ${sql(fixture.orderA)}, 'S1D2 Synthetic A', '+221770000001'),
-  (${sql(fixture.addressB)}, ${sql(fixture.tenantB)}, ${sql(fixture.customerB)}, ${sql(fixture.orderB)}, 'S1D2 Synthetic B', '+221770000002');
+  (${sql(fixture.addressA)}, ${sql(fixture.tenantA)}, ${sql(fixture.shopA)}, ${sql(fixture.customerA)}, ${sql(fixture.orderA)}, 'S1D2 Synthetic A', '+221770000001'),
+  (${sql(fixture.addressB)}, ${sql(fixture.tenantB)}, ${sql(fixture.shopB)}, ${sql(fixture.customerB)}, ${sql(fixture.orderB)}, 'S1D2 Synthetic B', '+221770000002');
 
 insert into public.webhook_event (shopify_webhook_id, topic, shop_domain)
 values ('s1d2-webhook-event', 'orders/create', 's1d2-a.example.invalid');
@@ -211,6 +216,63 @@ function structuralQuery() {
     (select count(*) from supabase_migrations.schema_migrations), '|',
     (select count(*) from pg_extension where extname in ('pgcrypto','uuid-ossp','pg_trgm'))
   );`;
+}
+
+function fixtureDataQuery() {
+  return `with rows as (
+    select 'auth_user' as kind, row_to_json(t)::text as value from auth.users t
+    union all select 'merchant', row_to_json(t)::text from public.merchant_account t
+    union all select 'member', row_to_json(t)::text from public.merchant_member t
+    union all select 'shop_member', row_to_json(t)::text from public.shop_member t
+    union all select 'shop', row_to_json(t)::text from public.shop t
+    union all select 'customer', row_to_json(t)::text from public.customer t
+    union all select 'orders', row_to_json(t)::text from public.orders t
+    union all select 'address', row_to_json(t)::text from public.delivery_address t
+    union all select 'webhook', row_to_json(t)::text from public.webhook_event t
+    union all select 'audit', row_to_json(t)::text from public.audit_log t
+    union all select 'bucket', row_to_json(t)::text from storage.buckets t
+    union all select 'object', row_to_json(t)::text from storage.objects t
+  ) select md5(coalesce(string_agg(row(kind,value)::text, E'\\n' order by kind,value),'')) from rows;`;
+}
+
+// Compare definitions and explicit ACLs in the synthetic source and target, not just counts.
+// This does not attest the original database's ACLs: the initial dump intentionally omits them.
+function catalogQuery() {
+  return `with objects as (
+    select 'constraint' as kind, n.nspname || '.' || c.relname || '.' || x.conname as name,
+           pg_get_constraintdef(x.oid, true) as definition
+      from pg_constraint x join pg_class c on c.oid=x.conrelid
+      join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname in ('public','private','auth','storage')
+    union all
+    select 'trigger', n.nspname || '.' || c.relname || '.' || t.tgname,
+           pg_get_triggerdef(t.oid, true) || ':' || t.tgenabled::text
+      from pg_trigger t join pg_class c on c.oid=t.tgrelid
+      join pg_namespace n on n.oid=c.relnamespace
+      where not t.tgisinternal and n.nspname in ('public','private','auth','storage')
+    union all
+    select 'function', n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')',
+           pg_get_functiondef(p.oid) || ':' || coalesce(p.proacl::text,'')
+      from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where p.prokind in ('f','p') and n.nspname in ('public','private','auth','storage')
+    union all
+    select 'policy', schemaname || '.' || tablename || '.' || policyname,
+           row(permissive,roles,cmd,qual,with_check)::text from pg_policies
+      where schemaname in ('public','private','auth','storage')
+    union all
+    select 'relation', n.nspname || '.' || c.relname,
+           row(c.relkind,c.relrowsecurity,c.relforcerowsecurity,c.relacl)::text
+      from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where c.relkind in ('r','p','v','m','S') and n.nspname in ('public','private','auth','storage')
+    union all
+    select 'column_acl', n.nspname || '.' || c.relname || '.' || a.attname, coalesce(a.attacl::text,'')
+      from pg_attribute a join pg_class c on c.oid=a.attrelid
+      join pg_namespace n on n.oid=c.relnamespace
+      where a.attnum > 0 and not a.attisdropped and n.nspname in ('public','private','auth','storage')
+    union all
+    select 'schema_acl', n.nspname, coalesce(n.nspacl::text,'') from pg_namespace n
+      where n.nspname in ('public','private','auth','storage')
+  ) select md5(coalesce(string_agg(row(kind,name,definition)::text, E'\\n' order by kind,name,definition),'')) from objects;`;
 }
 
 function rlsQuery() {
@@ -289,6 +351,7 @@ async function main() {
       '--no-owner',
       '--no-privileges',
       '--schema=public',
+      '--schema=private',
       '--schema=auth',
       '--schema=storage',
       '--schema=supabase_migrations',
@@ -307,6 +370,8 @@ async function main() {
     assertEqual(psql(sourceDb, invariantQuery()).toString('utf8'), '2|2|2|2|2|1|1|1|1');
     const sourceStructural = psql(sourceDb, structuralQuery()).toString('utf8').trim();
     const sourceAppendOnly = psql(sourceDb, appendOnlyQuery()).toString('utf8').trim();
+    const sourceCatalog = psql(sourceDb, catalogQuery()).toString('utf8').trim();
+    const sourceData = psql(sourceDb, fixtureDataQuery()).toString('utf8').trim();
 
     currentStage = 'full-dump';
     const fullDump = docker([
@@ -318,6 +383,7 @@ async function main() {
       '--no-owner',
       '--no-privileges',
       '--schema=public',
+      '--schema=private',
       '--schema=auth',
       '--schema=storage',
       '--schema=supabase_migrations',
@@ -345,7 +411,7 @@ async function main() {
       key: backupKey,
       metadata: {
         source: 'supabase-local',
-        databaseSchemas: ['public', 'auth', 'storage', 'supabase_migrations'],
+        databaseSchemas: ['public', 'private', 'auth', 'storage', 'supabase_migrations'],
       },
     });
     if (await archiveContainsPlaintext({ archivePath, plaintext: 'S1D2 Synthetic Customer A' }))
@@ -359,6 +425,7 @@ async function main() {
     currentStage = 'target-schema-bootstrap';
     psqlInput(targetDb, Buffer.from(schemaBootstrap(), 'utf8'));
     currentStage = 'archive-restore';
+    const restoreStarted = performance.now();
     await restoreEncryptedBackupToLocal({
       archivePath,
       container: CONTAINER,
@@ -367,10 +434,15 @@ async function main() {
       workspaceDir: extracted,
       confirmLocalRestore: true,
     });
+    const restoreMs = Math.round(performance.now() - restoreStarted);
     currentStage = 'post-restore-counts';
     assertEqual(psql(targetDb, invariantQuery()).toString('utf8'), '2|2|2|2|2|1|1|1|1');
     currentStage = 'post-restore-structure';
     assertEqual(psql(targetDb, structuralQuery()).toString('utf8'), sourceStructural);
+    currentStage = 'post-restore-catalog';
+    assertEqual(psql(targetDb, catalogQuery()).toString('utf8').trim(), sourceCatalog);
+    currentStage = 'post-restore-data';
+    assertEqual(psql(targetDb, fixtureDataQuery()).toString('utf8').trim(), sourceData);
     currentStage = 'post-restore-rls';
     assertEqual(
       psql(targetDb, rlsQuery()).toString('utf8').trim().split(/\r?\n/).at(-1),
@@ -403,7 +475,9 @@ async function main() {
     await rm(extracted, { recursive: true, force: true });
     await rm(archivePath, { force: true });
     const durationMs = Math.round(performance.now() - started);
-    process.stdout.write(`S1D2_LOCAL_CYCLE_OK duration_ms=${durationMs} components=4\n`);
+    process.stdout.write(
+      `S1D2_LOCAL_CYCLE_OK duration_ms=${durationMs} restore_ms=${restoreMs} components=4\n`,
+    );
   } finally {
     await rm(workspace, { recursive: true, force: true });
     if (targetCreated) dropDatabase(targetDb);
