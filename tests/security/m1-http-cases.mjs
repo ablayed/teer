@@ -51,8 +51,12 @@ export async function startHttpHarness(databaseOrigin) {
   for (let i = 0; i < 100; i++) {
     try {
       ready =
-        (await fetch(`${applicationOrigin}/api/shopify/webhooks`, { method: 'POST', body: '{}' }))
-          .status === 401;
+        (
+          await fetch(`${applicationOrigin}/api/shopify/webhooks`, {
+            method: 'POST',
+            body: '{}',
+          })
+        ).status === 401;
     } catch {
       /* local server still starting */
     }
@@ -84,7 +88,12 @@ export function registerHttpCases(ctx) {
     contractDenied = false,
   ) {
     const observationPassed = expected === observed;
-    const classification = classifyAuthorization({ expected, observed, status, contractDenied });
+    const classification = classifyAuthorization({
+      expected,
+      observed,
+      status,
+      contractDenied,
+    });
     const confirmed = ['AUTHORIZATION_CONFIRMED', 'DENIAL_CONFIRMED'].includes(classification);
     results.push({
       id,
@@ -112,7 +121,10 @@ export function registerHttpCases(ctx) {
         test(`RSC/${page}/${actor.label}/${tenant.label}`, async () => {
           let response = await fetch(
             `${applicationOrigin}/s/${tenant.shopId}/${page}?tab=resultat`,
-            { headers: { cookie: cookie(actor), RSC: '1' }, redirect: 'manual' },
+            {
+              headers: { cookie: cookie(actor), RSC: '1' },
+              redirect: 'manual',
+            },
           );
           if (response.status === 307) {
             const location = new URL(response.headers.get('location'), applicationOrigin);
@@ -186,7 +198,10 @@ export function registerHttpCases(ctx) {
             for (const [name, value] of Object.entries(input)) url.searchParams.set(name, value);
           const response = await fetch(url, {
             method,
-            headers: { cookie: cookie(actor), 'content-type': 'application/json' },
+            headers: {
+              cookie: cookie(actor),
+              'content-type': 'application/json',
+            },
             ...(method === 'POST' ? { body: JSON.stringify(input) } : {}),
             signal: AbortSignal.timeout(15000),
           });
@@ -228,11 +243,18 @@ export function registerHttpCases(ctx) {
       test(`HTTP/assistant/${actor.label}/${tenant.label}`, async () => {
         const response = await fetch(`${applicationOrigin}/api/assistant/chat`, {
           method: 'POST',
-          headers: { cookie: cookie(actor), 'content-type': 'application/json' },
+          headers: {
+            cookie: cookie(actor),
+            'content-type': 'application/json',
+          },
           body: JSON.stringify({
             conversationId: idFor('assistant', tenant, actor),
             messages: [
-              { id: 'synthetic', role: 'user', parts: [{ type: 'text', text: 'Bonjour' }] },
+              {
+                id: 'synthetic',
+                role: 'user',
+                parts: [{ type: 'text', text: 'Bonjour' }],
+              },
             ],
           }),
           signal: AbortSignal.timeout(15000),
@@ -255,7 +277,10 @@ export function registerHttpCases(ctx) {
       test(`HTTP/export-authorization/${actor.label}/${tenant.label}`, async () => {
         const response = await fetch(
           `${applicationOrigin}/api/shopify/dsar/${tenant.ids.exports}?shop_id=${tenant.shopId}`,
-          { headers: { cookie: cookie(actor) }, signal: AbortSignal.timeout(15000) },
+          {
+            headers: { cookie: cookie(actor) },
+            signal: AbortSignal.timeout(15000),
+          },
         );
         const body = await response.json();
         const expected = owned(actor, tenant) && managers.includes(actor.role);
@@ -351,6 +376,11 @@ export function registerHttpCases(ctx) {
         'next-action': id,
         'content-type': 'text/plain;charset=UTF-8',
         accept: 'text/x-component',
+        ...(process.env.M1_SUBREQUEST_TEST === '1'
+          ? {
+              'x-middleware-subrequest': 'middleware:middleware:middleware:middleware:middleware',
+            }
+          : {}),
       },
       body: JSON.stringify(args),
       signal: AbortSignal.timeout(15000),
@@ -413,7 +443,13 @@ export function registerHttpCases(ctx) {
                   customerName: marker,
                   phone: `+221770${String(++phoneSequence).padStart(6, '0')}`,
                   shopId: tenant.shopId,
-                  lines: [{ productId: tenant.ids.stock, quantity: 1, unitPrice: 1000 }],
+                  lines: [
+                    {
+                      productId: tenant.ids.stock,
+                      quantity: 1,
+                      unitPrice: 1000,
+                    },
+                  ],
                 },
               ];
               break;
