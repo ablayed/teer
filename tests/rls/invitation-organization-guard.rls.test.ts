@@ -248,6 +248,20 @@ describe('Invitation guardrail and conditional signup trigger', () => {
         status: 'accepted',
         accepted_by: invitedUser.id,
       });
+
+      const replay = await invitedClient.rpc('accept_invitation', { p_token: token });
+      expect(replay.data).toBeNull();
+      expectRpcErrorMessage(replay.error, 'invalid_invitation');
+      expect(await merchantMemberships(invitedUser.id)).toEqual(memberships);
+
+      const afterReplay = await serviceClient()
+        .from('invitation')
+        .select('status, accepted_by')
+        .eq('merchant_account_id', merchantAccountId)
+        .eq('email', invitedEmail.toLowerCase())
+        .single();
+      expect(afterReplay.error).toBeNull();
+      expect(afterReplay.data).toEqual(acceptedInvitation);
     },
   );
 
