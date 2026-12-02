@@ -191,10 +191,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'cash_settlement_driver_id_fkey';
-            columns: ['driver_id'];
+            columns: ['merchant_account_id', 'driver_id'];
             isOneToOne: false;
             referencedRelation: 'driver';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'id'];
           },
           {
             foreignKeyName: 'cash_settlement_merchant_account_id_fkey';
@@ -2400,17 +2400,17 @@ export type Database = {
           },
           {
             foreignKeyName: 'settlement_allocation_order_id_fkey';
-            columns: ['order_id'];
+            columns: ['merchant_account_id', 'order_id'];
             isOneToOne: false;
             referencedRelation: 'orders';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'id'];
           },
           {
             foreignKeyName: 'settlement_allocation_settlement_id_fkey';
-            columns: ['settlement_id'];
+            columns: ['merchant_account_id', 'settlement_id'];
             isOneToOne: false;
             referencedRelation: 'cash_settlement';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'id'];
           },
         ];
       };
@@ -2454,10 +2454,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'settlement_shortfall_driver_id_fkey';
-            columns: ['driver_id'];
+            columns: ['merchant_account_id', 'driver_id'];
             isOneToOne: false;
             referencedRelation: 'driver';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'id'];
           },
           {
             foreignKeyName: 'settlement_shortfall_merchant_account_id_fkey';
@@ -2468,10 +2468,10 @@ export type Database = {
           },
           {
             foreignKeyName: 'settlement_shortfall_settlement_id_fkey';
-            columns: ['settlement_id'];
+            columns: ['merchant_account_id', 'settlement_id'];
             isOneToOne: false;
             referencedRelation: 'cash_settlement';
-            referencedColumns: ['id'];
+            referencedColumns: ['merchant_account_id', 'id'];
           },
         ];
       };
