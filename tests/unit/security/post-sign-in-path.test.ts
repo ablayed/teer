@@ -2,6 +2,12 @@ import { postSignInPath } from '@/lib/security/post-sign-in-path';
 import { describe, expect, it } from 'vitest';
 
 describe('postSignInPath', () => {
+  it('reprend la page d’invitation sans accepter de paramètres de continuation', () => {
+    expect(postSignInPath('/invitation/accept')).toBe('/invitation/accept');
+    expect(postSignInPath('/invitation/accept?token=forged')).toBe(
+      '/s?next=%2Finvitation%2Faccept%3Ftoken%3Dforged',
+    );
+  });
   // SHOPIFY-OAUTH-FIRST-01 / D7 — l'ancienne reprise non embarquée n'existe plus.
   it('n’exempte plus /shopify/install-entry (supprimé par D7)', () => {
     expect(postSignInPath('/shopify/install-entry')).toBe('/s?next=%2Fshopify%2Finstall-entry');

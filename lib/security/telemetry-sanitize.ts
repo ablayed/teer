@@ -237,7 +237,8 @@ export function sanitizePostHogEvent(event: CaptureResult | null): CaptureResult
       ? event.event
       : 'redacted_event';
   const safeEvent = {} as CaptureResult;
-  for (const key of ['event', 'timestamp', 'uuid', 'distinct_id', '$set', '$set_once', '$unset']) {
+  // Person-property updates are unbounded user input and may contain landing URLs.
+  for (const key of ['event', 'timestamp', 'uuid', 'distinct_id']) {
     if (key in event) {
       (safeEvent as unknown as Record<string, unknown>)[key] =
         key === 'event' ? safeEventName : (event as unknown as Record<string, unknown>)[key];

@@ -65,6 +65,23 @@ const nextConfig = {
           },
         ],
       },
+      ...[
+        '/invitation/accept',
+        '/connexion',
+        '/auth/callback',
+        '/mot-de-passe-oublie/:path*',
+        '/shopify/claim',
+        '/shopify/embedded-link',
+        '/shopify/embedded/:path*',
+        '/api/shopify/callback',
+        '/api/shopify/embedded/:path*',
+      ].map((source) => ({
+        source,
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
+      })),
     ];
   },
 };

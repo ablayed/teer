@@ -51,5 +51,9 @@ export function postSignInPath(redirectTo: string | undefined): string {
     return target;
   }
 
+  if (target === '/invitation/accept') {
+    return target;
+  }
+
   return `/s?next=${encodeURIComponent(target)}`;
 }
