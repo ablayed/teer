@@ -61,6 +61,8 @@ Le dump SQL temporaire et les composants en clair sont supprimés avant la fin d
 
 Cette désactivation temporaire des triggers concerne seulement le chargement contrôlé de fixtures et le replay du dump local ; elle ne constitue pas une procédure de production. En production, le mécanisme de restauration Supabase et les hooks Auth/Storage devront être testés selon le projet réel.
 
+Le cycle inclut aussi le schéma `private`. Il compare les données des tables de fixtures et les définitions des contraintes, fonctions, triggers, politiques, options RLS et ACL de schémas, relations, colonnes et fonctions entre sa source synthétique et sa cible. Il contrôle les octets de l'objet Storage extrait de l'archive, sans simuler une restauration dans le service Storage. Le dump initial utilise `--no-owner --no-privileges` et applique uniquement les grants synthétiques de `privilegesSql` : cette comparaison ne prouve donc pas la conservation des propriétaires et des droits de la base locale d'origine ou d'une base réelle. Les extensions sont amorcées séparément ; les objets hors des schémas sélectionnés et les dépendances externes ne sont pas couverts. Le temps `restore_ms` mesure l'extraction et la restauration locales ; `duration_ms` couvre le cycle entier, sans fournir de RTO réel.
+
 ## Clés, rétention et reprise
 
 La clé de sauvegarde n’est ni la clé Shopify, ni un credential de base de données, ni une variable Vercel. Elle doit être conservée dans un contexte opérateur dédié, avec une copie de secours séparée des archives, accès nominatif, MFA et journal de remise. Elle n’est jamais versionnée, loguée, envoyée dans un ticket ou ajoutée aux variables applicatives ordinaires.
