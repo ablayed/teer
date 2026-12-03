@@ -355,6 +355,237 @@ describe.skipIf(!key)('A6 — vues et stockage', () => {
       cash_state: 'not_due',
     });
     expect(priorityOrder.error).toBeNull();
+    for (const [name, params, marker] of [
+      [
+        'customer_id',
+        { p_order: { customer_id: foreignCustomer.data.id } },
+        foreignCustomer.data.id,
+      ],
+      ['order_id', { p_transition: { order_id: delivered.data.id } }, delivered.data.id],
+    ] as const) {
+      const call = (client: typeof ownerClient) =>
+        (
+          client.rpc as unknown as (
+            name: string,
+            args: object,
+          ) => PromiseLike<{ data: unknown; error: { code?: string } | null }>
+        )(name, params);
+      const own = await call(ownerClient);
+      const foreign = await call(signed);
+      const noSession = await call(anonymous);
+      expect(own.error, name).toBeNull();
+      expect(JSON.stringify(own.data), name).toContain(marker);
+      expect(foreign.error, name).toBeNull();
+      expect(foreign.data, name).toEqual([]);
+      expect(noSession.error?.code, name).toBe('42501');
+    }
+    const auditKey = `a6-${crypto.randomUUID()}`;
+    const auditArgs = {
+      p_tenant_id: foreignAccount.data.id,
+      p_shop_id: foreignShop.data.id,
+      p_actor_kind: 'human',
+      p_service_kind: null,
+      p_action: 'view_detail',
+      p_data_category: 'customer_identity',
+      p_purpose: 'order_fulfillment',
+      p_outcome: 'succeeded',
+      p_resource_type: 'customer',
+      p_resource_id: null,
+      p_surface: 'server_action',
+      p_metadata: { source: 'a6_test' },
+      p_idempotency_key: auditKey,
+    };
+    const writeCall = (client: typeof ownerClient, name: string, params: object) =>
+      (
+        client.rpc as unknown as (
+          name: string,
+          args: object,
+        ) => PromiseLike<{ data: unknown; error: { code?: string } | null }>
+      )(name, params);
+    const auditOwner = await writeCall(ownerClient, 'log_pcd_access_event', auditArgs);
+    expect(auditOwner.error).toBeNull();
+    const foreignAuditKey = `a6-${crypto.randomUUID()}`;
+    const auditForeign = await writeCall(signed, 'log_pcd_access_event', {
+      ...auditArgs,
+      p_idempotency_key: foreignAuditKey,
+    });
+    expect(auditForeign.error).not.toBeNull();
+    const auditAnonymousKey = `a6-${crypto.randomUUID()}`;
+    const auditAnon = await writeCall(anonymous, 'log_pcd_access_event', {
+      ...auditArgs,
+      p_idempotency_key: auditAnonymousKey,
+    });
+    expect(auditAnon.error).not.toBeNull();
+    const auditRows = await admin
+      .from('pcd_access_audit')
+      .select('idempotency_key')
+      .in('idempotency_key', [auditKey, foreignAuditKey, auditAnonymousKey]);
+    expect(auditRows.error).toBeNull();
+    expect(auditRows.data).toEqual([{ idempotency_key: auditKey }]);
+    const quotaArgs = {
+      p_tenant_id: foreignAccount.data.id,
+      p_shop_id: foreignShop.data.id,
+      p_actor_kind: 'human',
+      p_service_kind: null,
+      p_action: 'search',
+    };
+    const quotaOwner = await writeCall(ownerClient, 'consume_pcd_access_quota', quotaArgs);
+    expect(quotaOwner.error).toBeNull();
+    const quotaBefore = await admin
+      .from('pcd_access_quota_bucket')
+      .select('*')
+      .eq('tenant_id', foreignAccount.data.id)
+      .eq('action', 'search')
+      .order('id');
+    expect(quotaBefore.error).toBeNull();
+    expect(quotaBefore.data?.length).toBeGreaterThan(0);
+    const quotaForeign = await writeCall(signed, 'consume_pcd_access_quota', quotaArgs);
+    expect(quotaForeign.error).not.toBeNull();
+    const quotaAnon = await writeCall(anonymous, 'consume_pcd_access_quota', quotaArgs);
+    expect(quotaAnon.error).not.toBeNull();
+    const quotaAfter = await admin
+      .from('pcd_access_quota_bucket')
+      .select('*')
+      .eq('tenant_id', foreignAccount.data.id)
+      .eq('action', 'search')
+      .order('id');
+    expect(quotaAfter.error).toBeNull();
+    expect(quotaAfter.data).toEqual(quotaBefore.data);
+    const toolName = `a6-${crypto.randomUUID()}`;
+    const toolArgs = {
+      p_merchant_account_id: foreignAccount.data.id,
+      p_user_role: 'owner',
+      p_tool_name: toolName,
+      p_tool_args: {},
+      p_allowed: true,
+    };
+    const toolOwner = await writeCall(ownerClient, 'log_ia_tool_audit', toolArgs);
+    expect(toolOwner.error).toBeNull();
+    expect(typeof toolOwner.data).toBe('string');
+    const toolForeign = await writeCall(signed, 'log_ia_tool_audit', toolArgs);
+    expect(toolForeign.error).toBeNull();
+    expect(toolForeign.data).toBeNull();
+    const toolAnon = await writeCall(anonymous, 'log_ia_tool_audit', toolArgs);
+    expect(toolAnon.error?.code).toBe('42501');
+    const toolRows = await admin.from('ia_tool_audit').select('id').eq('tool_name', toolName);
+    expect(toolRows.error).toBeNull();
+    expect(toolRows.data).toEqual([{ id: toolOwner.data }]);
+    const countArgs = {
+      p_merchant_account_id: foreignAccount.data.id,
+      p_since: new Date(Date.now() - 86400000).toISOString(),
+    };
+    const countOwner = await writeCall(ownerClient, 'ia_count_recent_tool_calls', countArgs);
+    expect(countOwner.error).toBeNull();
+    expect(countOwner.data).toBeGreaterThan(0);
+    const countForeign = await writeCall(signed, 'ia_count_recent_tool_calls', countArgs);
+    expect(countForeign.error).toBeNull();
+    expect(countForeign.data).toBe(0);
+    const countAnon = await writeCall(anonymous, 'ia_count_recent_tool_calls', countArgs);
+    expect(countAnon.error?.code).toBe('42501');
+    const stockSeed = await admin.from('product_stock').insert({
+      merchant_account_id: foreignAccount.data.id,
+      shop_id: foreignShop.data.id,
+      product_id: foreignProduct.data.id,
+      qty_on_hand: 10,
+      unit_cost: 42,
+    });
+    expect(stockSeed.error).toBeNull();
+    const moveSeed = await admin.from('stock_movement').insert({
+      merchant_account_id: foreignAccount.data.id,
+      shop_id: foreignShop.data.id,
+      product_id: foreignProduct.data.id,
+      order_id: delivered.data.id,
+      movement_type: 'sold',
+      qty: 1,
+      unit_cost: 42,
+      created_by: foreignOwner.data.user.id,
+      idempotency_key: `a6-${crypto.randomUUID()}`,
+    });
+    expect(moveSeed.error).toBeNull();
+    for (const [name, params] of [
+      [
+        'ia_product_cump',
+        { p_merchant: foreignAccount.data.id, p_product_ids: [foreignProduct.data.id] },
+      ],
+      [
+        'ia_finance_cost_movements',
+        { p_merchant: foreignAccount.data.id, p_order_ids: [delivered.data.id] },
+      ],
+    ] as const) {
+      const own = await writeCall(ownerClient, name, params);
+      const foreign = await writeCall(signed, name, params);
+      const noSession = await writeCall(anonymous, name, params);
+      expect(own.error, name).toBeNull();
+      expect(JSON.stringify(own.data), name).toContain(foreignProduct.data.id);
+      expect(foreign.error, name).toBeNull();
+      expect(foreign.data, name).toEqual([]);
+      expect(noSession.error?.code, name).toBe('42501');
+    }
+    const tenantProbes = [
+      [
+        'get_customer_reliability',
+        { p_merchant_id: foreignAccount.data.id, p_customer_id: foreignCustomer.data.id },
+      ],
+      [
+        'get_store_customer_reliability',
+        {
+          p_merchant_id: foreignAccount.data.id,
+          p_shop_id: foreignShop.data.id,
+          p_customer_id: foreignCustomer.data.id,
+        },
+      ],
+      [
+        'list_store_customer_reliability',
+        {
+          p_merchant_id: foreignAccount.data.id,
+          p_shop_id: foreignShop.data.id,
+          p_limit: 20,
+          p_offset: 0,
+        },
+      ],
+      [
+        'get_driver_cash_outstanding_orders',
+        { p_merchant_id: foreignAccount.data.id, p_driver_id: foreignDriver.data.id },
+      ],
+      [
+        'get_driver_cash_consolidation',
+        {
+          p_merchant_id: foreignAccount.data.id,
+          p_driver_id: foreignDriver.data.id,
+          p_shop_id: foreignShop.data.id,
+        },
+      ],
+      ['get_order_view_counts', dashboardArgs],
+      ['list_orders_keyset', { ...dashboardArgs, p_view: 'toutes', p_limit: 25 }],
+    ] as const;
+    for (const [name, params] of tenantProbes) {
+      const call = (client: typeof ownerClient, args: object = params) =>
+        (
+          client.rpc as unknown as (
+            name: string,
+            args: object,
+          ) => PromiseLike<{ data: unknown; error: { code?: string } | null }>
+        )(name, args);
+      const own = await call(ownerClient);
+      const foreign = await call(signed);
+      const noSession = await call(anonymous);
+      const data = JSON.stringify(own.data);
+      expect(own.error, name).toBeNull();
+      expect(noSession.error?.code, name).toBe('42501');
+      if (name.startsWith('get_driver_cash_')) {
+        expect(data, name).toContain(foreignDriver.data.id);
+        expect(foreign.error?.code, name).toBe('42501');
+      } else {
+        expect(foreign.error, name).toBeNull();
+        expect(own.data, name).not.toEqual(foreign.data);
+        const absent = await call(signed, { ...params, p_merchant_id: crypto.randomUUID() });
+        expect(absent.error, name).toBeNull();
+        expect(foreign.data, name).toEqual(absent.data);
+        if (name.includes('customer_reliability'))
+          expect(data, name).toContain(foreignCustomer.data.id);
+        if (name === 'list_orders_keyset') expect(data, name).toContain(delivered.data.id);
+      }
+    }
     const extraProbes = [
       ['get_dashboard_cash_collected_total', dashboardArgs],
       ['get_dashboard_deliveries_by_product', dashboardArgs],
