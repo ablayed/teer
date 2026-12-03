@@ -1,6 +1,6 @@
 # A3 — inventaire des actions d'écriture des domaines demandés
 
-Périmètre : les actions directes listées ci-dessous écrivent des commandes, clients, livreurs, stock, versements, dépenses ou membres, y compris les produits et arrivages du stock. Les fonctions de lecture et l'aperçu CSV ne sont pas des écritures. Les synchronisations de connecteurs susceptibles d'écrire des commandes et leurs fournisseurs synthétiques restent à examiner ; cet inventaire ne clôt donc pas A3. Les appels HTTP hors interface relèvent d'A2.
+Périmètre : les actions directes listées ci-dessous écrivent des commandes, clients, livreurs, stock, versements, dépenses ou membres, y compris les produits et arrivages du stock. Les fonctions de lecture et l'aperçu CSV ne sont pas des écritures. Les synchronisations de connecteurs sont examinées séparément ci-dessous, avec les limites indiquées ; cet inventaire ne clôt donc pas A3. Les appels HTTP hors interface relèvent d'A2.
 
 Les tests passent les champs supplémentaires synthétiques au vrai validateur et aux vraies actions, puis lisent l'état en base locale. Les champs qui font réellement partie du contrat, comme `id` pour une dépense à modifier ou `total_amount` dans le CSV, ne sont pas supposés interdits : le CSV refuse un total incohérent et le test vérifie ensuite le cas valide.
 
@@ -18,4 +18,4 @@ Total : 43 actions d'écriture nommées. Une seule action peut exiger plusieurs 
 
 Le scénario multi-boutiques crée également un agent et un manager limités à une boutique du même marchand : une commande sur la boutique autorisée réussit malgré un champ `shop_id` supplémentaire forgé, puis une demande explicite pour l'autre boutique est refusée sans commande persistée.
 
-Restent à caractériser dans ce sous-lot les synchronisations de commandes déclenchées par `syncOrdersAction`, `syncShopAction` et `completeWooCommerceConnectionAction`, avec fournisseurs synthétiques et vérification de leurs effets. Elles ne sont pas comprises dans les 43 actions directes ci-dessus.
+Les synchronisations `syncOrdersAction`, `syncShopAction` et `completeWooCommerceConnectionAction` sont exercées avec des fournisseurs synthétiques et des commandes réellement persistées dans `tests/rls/session-a3-connectors.rls.test.ts`. Les tests vérifient la boutique, le marchand, l'identifiant, le montant, le statut et l'absence de commande chez B. Ils simulent également la synchronisation des produits et le provisionnement des abonnements : leurs effets en base ne sont donc pas démontrés par ces tests. Ces trois actions s'ajoutent aux 43 actions directes ci-dessus ; elles ne prouvent pas tous les cas limites possibles.

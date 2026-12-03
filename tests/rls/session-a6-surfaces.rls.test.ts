@@ -145,6 +145,50 @@ describe.skipIf(!key)('A6 — vues et stockage', () => {
         })
       ).error,
     ).toBeNull();
+    const roleProbes = [
+      {
+        name: 'current_member_role',
+        args: { p_account: foreignAccount.data.id },
+        positive: 'owner',
+        denied: null,
+      },
+      {
+        name: 'current_shop_role',
+        args: { p_shop_id: foreignShop.data.id },
+        positive: 'owner',
+        denied: null,
+      },
+      {
+        name: 'is_member_of',
+        args: { p_merchant_account_id: foreignAccount.data.id },
+        positive: true,
+        denied: false,
+      },
+      {
+        name: 'is_shop_member_of',
+        args: { p_shop_id: foreignShop.data.id },
+        positive: true,
+        denied: false,
+      },
+    ] as const;
+    for (const probe of roleProbes) {
+      const call = (client: typeof ownerClient) =>
+        (
+          client.rpc as unknown as (
+            name: string,
+            args: object,
+          ) => PromiseLike<{ data: unknown; error: { code?: string } | null }>
+        )(probe.name, probe.args);
+      const positiveRole = await call(ownerClient);
+      expect(positiveRole.error, probe.name).toBeNull();
+      expect(positiveRole.data, probe.name).toBe(probe.positive);
+      const driverRole = await call(signed);
+      expect(driverRole.error, probe.name).toBeNull();
+      expect(driverRole.data, probe.name).toBe(probe.denied);
+      const anonymousRole = await call(anonymous);
+      if (anonymousRole.error) expect(anonymousRole.error.code, probe.name).toBe('42501');
+      else expect(anonymousRole.data, probe.name).toBe(probe.denied);
+    }
     const args = {
       p_merchant_account_id: foreignAccount.data.id,
       p_driver_id: foreignDriver.data.id,
@@ -165,6 +209,7 @@ describe.skipIf(!key)('A6 — vues et stockage', () => {
         shop_id: foreignShop.data.id,
         order_number: `a6-${crypto.randomUUID()}`,
         total_amount: 100,
+        items_summary: [{ title: 'Produit étranger synthétique', quantity: 2, price: 50 }],
         currency: 'XOF',
         order_state: 'open',
         call_state: 'validated',
@@ -178,6 +223,83 @@ describe.skipIf(!key)('A6 — vues et stockage', () => {
       .select('id')
       .single();
     expect(delivered.error).toBeNull();
+    if (!delivered.data) throw new Error('foreign order missing');
+    const foreignProduct = await admin
+      .from('product')
+      .insert({
+        merchant_account_id: foreignAccount.data.id,
+        shop_id: foreignShop.data.id,
+        title: 'Produit B synthétique',
+      })
+      .select('id')
+      .single();
+    expect(foreignProduct.error).toBeNull();
+    if (!foreignProduct.data) throw new Error('foreign product missing');
+    const foreignLine = await admin.from('order_line').insert({
+      merchant_account_id: foreignAccount.data.id,
+      shop_id: foreignShop.data.id,
+      order_id: delivered.data.id,
+      product_id: foreignProduct.data.id,
+      raw_title: 'Produit B synthétique',
+      qty: 2,
+      match_status: 'matched',
+    });
+    expect(foreignLine.error).toBeNull();
+    const componentArgs = { p_order_id: delivered.data.id };
+    const componentPositive = await ownerClient.rpc(
+      'resolve_order_required_component_quantities',
+      componentArgs,
+    );
+    expect(componentPositive.error).toBeNull();
+    expect(componentPositive.data).toEqual([
+      { product_id: foreignProduct.data.id, required_qty: 2 },
+    ]);
+    const componentForeign = await signed.rpc(
+      'resolve_order_required_component_quantities',
+      componentArgs,
+    );
+    expect(componentForeign.error).toBeNull();
+    expect(componentForeign.data).toEqual([]);
+    const componentAnonymous = await anonymous.rpc(
+      'resolve_order_required_component_quantities',
+      componentArgs,
+    );
+    expect(componentAnonymous.error?.code).toBe('42501');
+    const foreignCustomer = await admin
+      .from('customer')
+      .insert({
+        merchant_account_id: foreignAccount.data.id,
+        shop_id: foreignShop.data.id,
+        full_name: 'Client B synthétique',
+        phone: '+221770000023',
+      })
+      .select('id')
+      .single();
+    expect(foreignCustomer.error).toBeNull();
+    if (!foreignCustomer.data) throw new Error('foreign customer missing');
+    for (let index = 0; index < 2; index++) {
+      const refusal = await admin.from('orders').insert({
+        merchant_account_id: foreignAccount.data.id,
+        shop_id: foreignShop.data.id,
+        customer_id: foreignCustomer.data.id,
+        order_number: `a6-refusal-${crypto.randomUUID()}`,
+        total_amount: 100,
+        currency: 'XOF',
+        delivery_state: 'failed',
+      });
+      expect(refusal.error).toBeNull();
+    }
+    const refuserArgs = { p_merchant_id: foreignAccount.data.id, p_limit: 10 };
+    const refuserPositive = await ownerClient.rpc('list_repeated_refusers', refuserArgs);
+    expect(refuserPositive.error).toBeNull();
+    expect(refuserPositive.data?.some((row) => row.customer_id === foreignCustomer.data.id)).toBe(
+      true,
+    );
+    const refuserForeign = await signed.rpc('list_repeated_refusers', refuserArgs);
+    expect(refuserForeign.error).toBeNull();
+    expect(refuserForeign.data).toEqual([]);
+    const refuserAnonymous = await anonymous.rpc('list_repeated_refusers', refuserArgs);
+    expect(refuserAnonymous.error?.code).toBe('42501');
     const cashArgs = { p_merchant: foreignAccount.data.id };
     const financeArgs = {
       p_merchant: foreignAccount.data.id,
@@ -191,6 +313,36 @@ describe.skipIf(!key)('A6 — vues et stockage', () => {
     const financePositive = await ownerClient.rpc('finance_kpis', financeArgs);
     expect(financePositive.error).toBeNull();
     expect(financePositive.data?.length).toBeGreaterThan(0);
+    const dashboardArgs = {
+      p_merchant_id: foreignAccount.data.id,
+      p_shop_id: foreignShop.data.id,
+      p_from: financeArgs.p_from,
+      p_to: financeArgs.p_to,
+    };
+    for (const name of [
+      'get_dashboard_cod_breakdown',
+      'get_dashboard_top_products',
+      'get_loss_analytics_joins',
+    ] as const) {
+      const positiveAggregate = await ownerClient.rpc(name, dashboardArgs);
+      expect(positiveAggregate.error, name).toBeNull();
+      const expectedMarker =
+        name === 'get_dashboard_cod_breakdown'
+          ? 'LIVREE'
+          : name === 'get_dashboard_top_products'
+            ? 'Produit étranger synthétique'
+            : foreignDriver.data.id;
+      expect(JSON.stringify(positiveAggregate.data), name).toContain(expectedMarker);
+      const foreignAggregate = await signed.rpc(name, dashboardArgs);
+      expect(foreignAggregate.error, name).toBeNull();
+      if (name === 'get_loss_analytics_joins') {
+        expect(foreignAggregate.data, name).toEqual({ orderLines: [], customers: [], drivers: [] });
+      } else {
+        expect(foreignAggregate.data, name).toEqual([]);
+      }
+      const anonymousAggregate = await anonymous.rpc(name, dashboardArgs);
+      expect(anonymousAggregate.error?.code, name).toBe('42501');
+    }
     for (const name of ['cash_aging', 'finance_kpis'] as const) {
       const params = name === 'cash_aging' ? cashArgs : financeArgs;
       const noSession = await anonymous.rpc(name, params);
