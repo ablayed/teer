@@ -2,60 +2,34 @@ import {
   InvitationChooser,
   type PendingInvitation,
 } from '@/components/invitation/invitation-chooser';
+import { TokenConfirmation } from '@/components/invitation/token-confirmation';
 import { Wordmark } from '@/components/wordmark';
-import { getMerchantAccountById } from '@/lib/merchant/member-account';
 import type { Database } from '@/lib/supabase/database.types';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getTranslations } from 'next-intl/server';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 type InvitationAcceptPageProps = {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ error?: string }>;
 };
 type SupabaseServerClient = SupabaseClient<Database>;
 
-// Toujours réinjecter le token dans le retour de connexion : un refresh de la
-// page ou une (re)connexion repasse par /invitation/accept?token=... sans le
-// perdre. Sans token (mode liste), on revient sur /invitation/accept tout court.
-function loginRedirect(token?: string): string {
+// Le retour de connexion ne transporte jamais le jeton dans son URL.
+function loginRedirect(): string {
   const params = new URLSearchParams();
-  params.set(
-    'redirectTo',
-    token ? `/invitation/accept?token=${encodeURIComponent(token)}` : '/invitation/accept',
-  );
+  params.set('redirectTo', '/invitation/accept');
   return `/connexion?${params.toString()}`;
 }
 
 type InvitationErrorKey = 'expired' | 'email_mismatch' | 'already_has_organization' | 'invalid';
 
-function mapInvitationError(message: string | undefined): InvitationErrorKey {
-  if (message?.includes('already_has_organization')) {
-    return 'already_has_organization';
-  }
-
-  if (message?.includes('expired_invitation')) {
-    return 'expired';
-  }
-
-  if (message?.includes('email_mismatch')) {
-    return 'email_mismatch';
-  }
-
-  return 'invalid';
-}
-
-function welcomeRedirect(orgName: string, role: string): string {
-  const params = new URLSearchParams();
-  params.set('welcome', orgName);
-  params.set('role', role);
-  return `/tableau?${params.toString()}`;
-}
-
 export default async function InvitationAcceptPage({ searchParams }: InvitationAcceptPageProps) {
   const t = await getTranslations('invitation.accept');
-  const { token } = await searchParams;
+  const { error } = await searchParams;
+  const token = (await cookies()).get('teer_invitation')?.value;
 
   const supabase = (await createSupabaseServerClient()) as unknown as SupabaseServerClient;
   const {
@@ -65,25 +39,32 @@ export default async function InvitationAcceptPage({ searchParams }: InvitationA
   // --- Chemin nominal : token présent (lien e-mail / WhatsApp). ---
   if (token) {
     if (!user) {
-      redirect(loginRedirect(token));
+      redirect(loginRedirect());
     }
-
-    const { data, error } = await supabase.rpc('accept_invitation', { p_token: token });
 
     if (!error) {
-      const payload = (data ?? {}) as { merchant_account_id?: string; role?: string };
-      const account = payload.merchant_account_id
-        ? await getMerchantAccountById(payload.merchant_account_id)
-        : null;
-      redirect(welcomeRedirect(account?.name ?? '', payload.role ?? ''));
+      return <TokenConfirmation />;
     }
-
-    // Tout chemin d'erreur réinjecte le token : la (re)connexion réessaie le flux.
     return (
       <InvitationError
         cta={t('login')}
-        href={loginRedirect(token)}
-        message={t(mapInvitationError(error.message))}
+        href={loginRedirect()}
+        message={t(
+          ['expired', 'email_mismatch', 'already_has_organization'].includes(error)
+            ? (error as InvitationErrorKey)
+            : 'invalid',
+        )}
+        title={t('title')}
+      />
+    );
+  }
+
+  if (error) {
+    return (
+      <InvitationError
+        cta={t('login')}
+        href={loginRedirect()}
+        message={t('invalid')}
         title={t('title')}
       />
     );

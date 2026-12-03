@@ -1,8 +1,10 @@
 'use server';
 
 import { authActionClient } from '@/lib/actions/safe-action';
+import { getMerchantAccountById } from '@/lib/merchant/member-account';
 import type { Database } from '@/lib/supabase/database.types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { cookies } from 'next/headers';
 import { z } from 'zod';
 
 type SupabaseServerClient = SupabaseClient<Database>;
@@ -34,6 +36,30 @@ function mapInvitationError(message: string | undefined): AcceptInvitationErrorC
 
   return 'invalid';
 }
+
+export const acceptInvitationTokenAction = authActionClient
+  .metadata({ actionName: 'invitation.accept_token', section: 'invitation' })
+  .inputSchema(z.object({}))
+  .action(async ({ ctx }) => {
+    const cookieStore = await cookies();
+    const token = cookieStore.get('teer_invitation')?.value;
+    if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      return { ok: false as const, errorCode: 'invalid' as const };
+    }
+    const supabase = ctx.supabase as unknown as SupabaseServerClient;
+    const { data, error } = await supabase.rpc('accept_invitation', { p_token: token });
+    if (error) return { ok: false as const, errorCode: mapInvitationError(error.message) };
+    cookieStore.set('teer_invitation', '', {
+      path: '/',
+      maxAge: 0,
+      httpOnly: true,
+    });
+    const payload = (data ?? {}) as { merchant_account_id?: string; role?: string };
+    const account = payload.merchant_account_id
+      ? await getMerchantAccountById(payload.merchant_account_id)
+      : null;
+    return { ok: true as const, orgName: account?.name ?? '', role: payload.role ?? '' };
+  });
 
 // Accepte une invitation déjà rattachée à l'e-mail du compte connecté (pas de
 // token clair). La RPC est SECURITY DEFINER et lit auth.uid() : on l'appelle

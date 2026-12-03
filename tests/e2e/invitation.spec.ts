@@ -129,9 +129,11 @@ async function fillLogin(page: Page, email: string) {
 
 test.skip(!hasSupabaseAdmin, 'Variables Supabase admin manquantes pour les E2E invitation');
 
-// B1 + B5 : l'invité ouvre le lien token, se connecte (le token est réinjecté
-// à travers /connexion), rejoint l'org et voit le bandeau d'accueil sur /tableau.
-test('invité avec token accepte via le lien et voit le message d’accueil', async ({ page }) => {
+// Le GET transporte le token sans consommer l'invitation ; seul le POST l'accepte.
+test('invité avec token accepte via le lien et voit le message d’accueil', async ({
+  page,
+  request,
+}) => {
   const fixture = await createOwnerFixture('token');
   const inviteeEmail = e2eEmail('invitee-token');
   const token = await createInvitation(
@@ -145,16 +147,124 @@ test('invité avec token accepte via le lien et voit le message d’accueil', as
   // ne lui crée PAS d'organisation (il reste « sans org »).
   await createConfirmedUser(fixture.admin, inviteeEmail);
 
-  // Ouverture du lien token sans être connecté → redirection vers /connexion
-  // avec le token réinjecté dans redirectTo (B1).
-  await page.goto(`/invitation/accept?token=${encodeURIComponent(token)}`);
+  const transportResponse = await request.get(
+    `/invitation/accept?token=${encodeURIComponent(token)}`,
+    {
+      maxRedirects: 0,
+    },
+  );
+  expect(transportResponse.status()).toBe(303);
+  expect(transportResponse.headers()['set-cookie']?.toLowerCase().includes('samesite=lax')).toBe(
+    true,
+  );
+
+  const firstResponse = page.waitForResponse((response) =>
+    response.url().includes('/invitation/accept?token='),
+  );
+  const loginResponse = await page.goto(`/invitation/accept?token=${encodeURIComponent(token)}`);
+  const response = await firstResponse;
+  expect(response.status()).toBe(303);
+  expect(response.headers()['referrer-policy']).toBe('no-referrer');
+  expect(response.headers()['cache-control']).toContain('no-store');
+  expect(response.headers().location).not.toContain(token);
+  expect(loginResponse?.headers()['referrer-policy']).toBe('no-referrer');
+  expect(loginResponse?.headers()['cache-control']).toContain('no-store');
+  expect(page.url()).not.toContain(token);
+  const cookie = (await page.context().cookies()).find((item) => item.name === 'teer_invitation');
+  expect(cookie).toMatchObject({
+    httpOnly: true,
+    secure: false,
+    path: '/',
+  });
+  const pending = await fixture.admin
+    .from('invitation')
+    .select('status')
+    .eq('token_hash', hashInvitationToken(token))
+    .single();
+  expect(pending.data?.status).toBe('pending');
   await fillLogin(page, inviteeEmail);
 
-  // Après connexion, retour sur /invitation/accept?token=... → acceptation →
-  // redirection vers /tableau avec le bandeau d'accueil (B5).
+  await page.waitForURL('**/invitation/accept', { timeout: 45_000 });
+  const stillPending = await fixture.admin
+    .from('invitation')
+    .select('status')
+    .eq('token_hash', hashInvitationToken(token))
+    .single();
+  expect(stillPending.data?.status).toBe('pending');
+  await page.getByRole('button', { name: messages.invitation.accept.accept }).click();
   await page.waitForURL('**/tableau**', { timeout: 45_000 });
   await expect(page.locator('main#main')).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText(fixture.orgName)).toBeVisible({ timeout: 15_000 });
+  await page.goto(`/invitation/accept?token=${encodeURIComponent(token)}`);
+  await page.getByRole('button', { name: messages.invitation.accept.accept }).click();
+  await expect(page.getByText(messages.invitation.accept.invalid)).toBeVisible();
+});
+
+test('un autre destinataire ne peut pas consommer le lien après confirmation', async ({ page }) => {
+  const fixture = await createOwnerFixture('wrong-recipient');
+  const token = await createInvitation(
+    fixture.admin,
+    fixture.merchantAccountId,
+    e2eEmail('actual-recipient'),
+    'agent',
+    fixture.ownerUserId,
+  );
+  await page.goto('/connexion');
+  await fillLogin(page, fixture.email);
+  await page.waitForURL('**/tableau**', { timeout: 45_000 });
+  const invitationPage = await page.goto(`/invitation/accept?token=${encodeURIComponent(token)}`);
+  expect(page.url()).not.toContain(token);
+  expect(invitationPage?.headers()['referrer-policy']).toBe('no-referrer');
+  expect(invitationPage?.headers()['cache-control']).toContain('no-store');
+  const request = page.waitForRequest(
+    (candidate) => new URL(candidate.url()).pathname === '/monitoring',
+  );
+  await page.evaluate(() => fetch('/monitoring'));
+  expect((await request).headers().referer ?? '').toBe('');
+  await page.getByRole('button', { name: messages.invitation.accept.accept }).click();
+  await expect(page.getByText(messages.invitation.accept.email_mismatch)).toBeVisible();
+  const pending = await fixture.admin
+    .from('invitation')
+    .select('status')
+    .eq('token_hash', hashInvitationToken(token))
+    .single();
+  expect(pending.data?.status).toBe('pending');
+});
+
+test('une invitation expirée ne crée aucune appartenance après confirmation', async ({ page }) => {
+  const fixture = await createOwnerFixture('expired');
+  const email = e2eEmail('expired-recipient');
+  const token = await createInvitation(
+    fixture.admin,
+    fixture.merchantAccountId,
+    email,
+    'agent',
+    fixture.ownerUserId,
+  );
+  const userId = await createConfirmedUser(fixture.admin, email);
+  const update = await fixture.admin
+    .from('invitation')
+    .update({ expires_at: new Date(Date.now() - 60_000).toISOString() })
+    .eq('token_hash', hashInvitationToken(token));
+  expect(update.error).toBeNull();
+  await page.goto(`/invitation/accept?token=${encodeURIComponent(token)}`);
+  expect(
+    (await page.context().cookies()).find((item) => item.name === 'teer_invitation'),
+  ).toBeDefined();
+  await fillLogin(page, email);
+  await page.waitForURL('**/invitation/accept', { timeout: 45_000 });
+  expect(
+    (await page.context().cookies()).find((item) => item.name === 'teer_invitation'),
+  ).toBeDefined();
+  await page.getByRole('button', { name: messages.invitation.accept.accept }).click();
+  await expect(page.getByText(messages.invitation.accept.expired)).toBeVisible();
+  const membership = await fixture.admin
+    .from('merchant_member')
+    .select('id')
+    .eq('merchant_account_id', fixture.merchantAccountId)
+    .eq('user_id', userId);
+  expect(membership.error).toBeNull();
+  expect(membership.data).toHaveLength(0);
 });
 
 // B3 + B4 : l'invité (sans org) se connecte, est routé vers /invitation/accept
