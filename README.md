@@ -1,6 +1,6 @@
 # Tëër
 
-PWA Next.js 15 pour les opérations cash-on-delivery des marchands Shopify sénégalais.
+PWA Next.js pour les opérations cash-on-delivery des marchands Shopify sénégalais.
 
 Prérequis : Node 22, pnpm, Supabase CLI.
 
@@ -18,6 +18,6 @@ Les chaînes UI sont centralisées dans `messages/fr.json` et consommées via `n
 
 ## Avancement
 
-W1 est terminée : i18n `next-intl`, formatters durcis et testés, AppShell responsive desktop/mobile.
+Voir [l’état du projet, les preuves et les prochaines décisions](docs/ETAT_PROJET.md).
 
 Contraintes : Tous les textes UI en français. RLS FORCE sur toutes les tables tenant. Texte sur orange = #111.
