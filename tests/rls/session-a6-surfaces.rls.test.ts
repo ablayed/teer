@@ -343,6 +343,83 @@ describe.skipIf(!key)('A6 — vues et stockage', () => {
       const anonymousAggregate = await anonymous.rpc(name, dashboardArgs);
       expect(anonymousAggregate.error?.code, name).toBe('42501');
     }
+    const priorityOrder = await admin.from('orders').insert({
+      merchant_account_id: foreignAccount.data.id,
+      shop_id: foreignShop.data.id,
+      order_number: `a6-priority-${crypto.randomUUID()}`,
+      total_amount: 100,
+      currency: 'XOF',
+      order_state: 'open',
+      call_state: 'to_call',
+      delivery_state: 'unassigned',
+      cash_state: 'not_due',
+    });
+    expect(priorityOrder.error).toBeNull();
+    const extraProbes = [
+      ['get_dashboard_cash_collected_total', dashboardArgs],
+      ['get_dashboard_deliveries_by_product', dashboardArgs],
+      [
+        'get_dashboard_kpi',
+        { p_merchant_id: foreignAccount.data.id, p_shop_id: foreignShop.data.id },
+      ],
+      [
+        'get_dashboard_priority_counts',
+        {
+          p_merchant_id: foreignAccount.data.id,
+          p_shop_id: foreignShop.data.id,
+          p_since: financeArgs.p_from,
+          p_until: financeArgs.p_to,
+        },
+      ],
+      ['get_dashboard_shop_performance', dashboardArgs],
+      ['get_report_driver_cash_pending', dashboardArgs],
+      ['get_report_revenue_by_day', dashboardArgs],
+      ['get_report_status_breakdown', dashboardArgs],
+      ['get_report_top_products', dashboardArgs],
+    ] as const;
+    for (const [name, params] of extraProbes) {
+      const call = (client: typeof ownerClient, args: object = params) =>
+        (
+          client.rpc as unknown as (
+            name: string,
+            args: object,
+          ) => PromiseLike<{ data: unknown; error: { code?: string } | null }>
+        )(name, args);
+      const own = await call(ownerClient);
+      const foreign = await call(signed);
+      const noSession = await call(anonymous);
+      expect(own.error, name).toBeNull();
+      expect(noSession.error?.code, name).toBe('42501');
+      if (name === 'get_dashboard_priority_counts') {
+        expect(own.data, name).toMatchObject({ a_appeler: 1 });
+        expect(foreign.error, name).toBeNull();
+        expect(foreign.data, name).toMatchObject({
+          a_appeler: 0,
+          a_rappeler: 0,
+          en_livraison: 0,
+          annulees_retours: 0,
+        });
+      } else if (name === 'get_dashboard_kpi') {
+        expect(JSON.stringify(own.data), name).toMatch(/100|Produit étranger synthétique/);
+        expect(foreign.error, name).toBeNull();
+        const absent = await call(signed, {
+          p_merchant_id: crypto.randomUUID(),
+          p_shop_id: foreignShop.data.id,
+        });
+        expect(absent.error, name).toBeNull();
+        expect(foreign.data, name).toEqual(absent.data);
+      } else {
+        const marker =
+          name === 'get_dashboard_deliveries_by_product'
+            ? foreignProduct.data.id
+            : name === 'get_dashboard_shop_performance'
+              ? foreignShop.data.id
+              : null;
+        if (marker) expect(JSON.stringify(own.data), name).toContain(marker);
+        else expect(JSON.stringify(own.data), name).toMatch(/100|Produit étranger synthétique/);
+        expect(foreign.error?.code, name).toBe('42501');
+      }
+    }
     for (const name of ['cash_aging', 'finance_kpis'] as const) {
       const params = name === 'cash_aging' ? cashArgs : financeArgs;
       const noSession = await anonymous.rpc(name, params);
