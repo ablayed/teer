@@ -379,6 +379,53 @@ describe.skipIf(!key)('A6 — vues et stockage', () => {
       expect(foreign.data, name).toEqual([]);
       expect(noSession.error?.code, name).toBe('42501');
     }
+    const mutationCall = (client: typeof ownerClient, name: string, params: object) =>
+      (
+        client.rpc as unknown as (
+          name: string,
+          args: object,
+        ) => PromiseLike<{ data: unknown; error: { code?: string } | null }>
+      )(name, params);
+    const note = `a6-${crypto.randomUUID()}`;
+    const noteOwner = await mutationCall(ownerClient, 'set_order_note', {
+      p_order_id: delivered.data.id,
+      p_note: note,
+    });
+    expect(noteOwner.error).toBeNull();
+    expect(noteOwner.data).toBe(note);
+    const orderBefore = await admin.from('orders').select('*').eq('id', delivered.data.id).single();
+    expect(orderBefore.error).toBeNull();
+    for (const client of [signed, anonymous]) {
+      const denied = await mutationCall(client, 'set_order_note', {
+        p_order_id: delivered.data.id,
+        p_note: `a6-${crypto.randomUUID()}`,
+      });
+      expect(denied.error).not.toBeNull();
+    }
+    const orderAfter = await admin.from('orders').select('*').eq('id', delivered.data.id).single();
+    expect(orderAfter.error).toBeNull();
+    expect(orderAfter.data).toEqual(orderBefore.data);
+    const numberArgs = { p_merchant_account_id: foreignAccount.data.id };
+    const numberOwner = await mutationCall(ownerClient, 'reserve_manual_order_number', numberArgs);
+    expect(numberOwner.error).toBeNull();
+    expect(numberOwner.data).toMatch(/^M-[0-9]+$/);
+    const numberBefore = await admin
+      .from('manual_order_number_counter')
+      .select('*')
+      .eq('merchant_account_id', foreignAccount.data.id)
+      .single();
+    expect(numberBefore.error).toBeNull();
+    for (const client of [signed, anonymous]) {
+      const denied = await mutationCall(client, 'reserve_manual_order_number', numberArgs);
+      expect(denied.error).not.toBeNull();
+    }
+    const numberAfter = await admin
+      .from('manual_order_number_counter')
+      .select('*')
+      .eq('merchant_account_id', foreignAccount.data.id)
+      .single();
+    expect(numberAfter.error).toBeNull();
+    expect(numberAfter.data).toEqual(numberBefore.data);
     const auditKey = `a6-${crypto.randomUUID()}`;
     const auditArgs = {
       p_tenant_id: foreignAccount.data.id,
@@ -521,6 +568,88 @@ describe.skipIf(!key)('A6 — vues et stockage', () => {
       expect(foreign.data, name).toEqual([]);
       expect(noSession.error?.code, name).toBe('42501');
     }
+    const movementArgs = {
+      p_merchant_account_id: foreignAccount.data.id,
+      p_product_id: foreignProduct.data.id,
+      p_expected_shop_id: foreignShop.data.id,
+      p_created_by: foreignOwner.data.user.id,
+      p_movement_type: 'manual_adjustment',
+      p_qty: 1,
+      p_idempotency_key: crypto.randomUUID(),
+      p_reason: 'a6 synthetic',
+    };
+    const movementOwner = await mutationCall(ownerClient, 'post_stock_movement', movementArgs);
+    expect(movementOwner.error).toBeNull();
+    const stockBefore = await admin
+      .from('product_stock')
+      .select('*')
+      .eq('product_id', foreignProduct.data.id)
+      .single();
+    const movementsBefore = await admin
+      .from('stock_movement')
+      .select('*')
+      .eq('product_id', foreignProduct.data.id)
+      .order('id');
+    expect(stockBefore.error).toBeNull();
+    expect(movementsBefore.error).toBeNull();
+    for (const client of [signed, anonymous]) {
+      const denied = await mutationCall(client, 'post_stock_movement', {
+        ...movementArgs,
+        p_idempotency_key: crypto.randomUUID(),
+      });
+      expect(denied.error).not.toBeNull();
+    }
+    const stockAfter = await admin
+      .from('product_stock')
+      .select('*')
+      .eq('product_id', foreignProduct.data.id)
+      .single();
+    const movementsAfter = await admin
+      .from('stock_movement')
+      .select('*')
+      .eq('product_id', foreignProduct.data.id)
+      .order('id');
+    expect(stockAfter.error).toBeNull();
+    expect(movementsAfter.error).toBeNull();
+    expect(stockAfter.data).toEqual(stockBefore.data);
+    expect(movementsAfter.data).toEqual(movementsBefore.data);
+    for (const name of ['get_app_bootstrap', 'list_my_stores'] as const) {
+      const own = await mutationCall(ownerClient, name, {});
+      const foreign = await mutationCall(signed, name, {});
+      const noSession = await mutationCall(anonymous, name, {});
+      expect(own.error, name).toBeNull();
+      expect(JSON.stringify(own.data), name).toContain(foreignShop.data.id);
+      expect(foreign.error, name).toBeNull();
+      expect(JSON.stringify(foreign.data), name).not.toContain(foreignAccount.data.id);
+      expect(JSON.stringify(foreign.data), name).not.toContain(foreignShop.data.id);
+      expect(noSession.error?.code, name).toBe('42501');
+    }
+    const auditSnapshot = await admin
+      .from('pcd_access_audit')
+      .select('*')
+      .eq('tenant_id', foreignAccount.data.id)
+      .order('id');
+    expect(auditSnapshot.error).toBeNull();
+    expect(auditSnapshot.data?.length).toBeGreaterThan(0);
+    for (const client of [ownerClient, signed, anonymous]) {
+      const purge = await mutationCall(client, 'purge_pcd_access_audit', {
+        p_before: new Date(Date.now() + 86400000).toISOString(),
+        p_batch_size: 10,
+      });
+      expect(purge.error).not.toBeNull();
+    }
+    const auditRetained = await admin
+      .from('pcd_access_audit')
+      .select('*')
+      .eq('tenant_id', foreignAccount.data.id)
+      .order('id');
+    expect(auditRetained.error).toBeNull();
+    expect(auditRetained.data).toEqual(auditSnapshot.data);
+    const purgeService = await mutationCall(admin, 'purge_pcd_access_audit', {
+      p_before: '1970-01-01T00:00:00Z',
+      p_batch_size: 10,
+    });
+    expect(purgeService.error).toBeNull();
     const tenantProbes = [
       [
         'get_customer_reliability',
