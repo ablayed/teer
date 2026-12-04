@@ -24,6 +24,16 @@ const createdUserIds: string[] = [];
 let admin: Client;
 let observer: TestPostgresClient | undefined;
 const connectionIds: string[] = [];
+const syntheticIdentities = [
+  'https://same.example/',
+  'https://reauth.example/',
+  'https://rotation.example/',
+  'https://same-intent.example/',
+  'https://identity-race.example/',
+  'https://key-derivation-a.example/',
+  'https://key-derivation-b.example/',
+  'https://identity-lock.example/',
+];
 
 function serviceClient(): Client {
   return createClient<Database>(supabaseUrl, serviceRoleKey, {
@@ -184,7 +194,15 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (serviceRoleKey) {
-    for (const userId of createdUserIds) await admin.auth.admin.deleteUser(userId);
+    await admin
+      .from('store_connection')
+      .delete()
+      .eq('platform', 'woocommerce')
+      .in('external_identifier', syntheticIdentities);
+    for (const userId of createdUserIds) {
+      await admin.from('merchant_account').delete().eq('owner_user_id', userId);
+      await admin.auth.admin.deleteUser(userId);
+    }
   }
   await observer?.end();
 });
