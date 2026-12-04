@@ -591,6 +591,30 @@ export function buildContractInventory(inventory, scopeHelpers = [], serviceRole
   };
 }
 
+export function assertPendingSurfacesAreReviewed(inventory, reviewedPendingIds) {
+  if (
+    !Array.isArray(reviewedPendingIds) ||
+    reviewedPendingIds.some((id) => typeof id !== 'string')
+  ) {
+    throw new Error('A2 pending baseline must be an array of surface IDs.');
+  }
+  if (new Set(reviewedPendingIds).size !== reviewedPendingIds.length) {
+    throw new Error('A2 pending baseline contains duplicate surface IDs.');
+  }
+  const reviewed = new Set(reviewedPendingIds);
+  const pending = inventory
+    .filter((surface) => surface.status === 'PENDING')
+    .map((surface) => surface.id);
+  const unreviewed = pending.filter((id) => !reviewed.has(id));
+  const noLongerPending = [...reviewed].filter((id) => !pending.includes(id));
+  if (unreviewed.length || noLongerPending.length) {
+    throw new Error(
+      `A2 pending baseline drift; add new PENDING surfaces and explicitly remove qualified surfaces. New: ${unreviewed.join(', ') || 'none'}; no longer PENDING: ${noLongerPending.join(', ') || 'none'}`,
+    );
+  }
+  return { pendingCount: pending.length, unreviewed };
+}
+
 function printSummary(inventory) {
   const actions = inventory.filter((surface) => surface.kind === 'server-action');
   const routes = inventory.filter((surface) => surface.kind === 'route-handler');
@@ -632,6 +656,19 @@ if (
       console.error(
         'A2 structural inventory drift: review every changed surface and update docs/security/a2-structural-contracts.json.',
       );
+      process.exit(1);
+    }
+    const pendingBaselineFile = path.join(
+      root,
+      'docs',
+      'security',
+      'a2-pending-review-baseline.json',
+    );
+    const pendingBaseline = JSON.parse(fs.readFileSync(pendingBaselineFile, 'utf8'));
+    try {
+      assertPendingSurfacesAreReviewed(actual.surfaces, pendingBaseline.reviewedPendingIds);
+    } catch (error) {
+      console.error(error.message);
       process.exit(1);
     }
     const pending = actual.surfaces.filter((surface) => surface.status === 'PENDING');

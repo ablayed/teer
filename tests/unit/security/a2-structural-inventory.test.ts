@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeScopeHelpers,
   analyzeSource,
+  assertPendingSurfacesAreReviewed,
   structuralAuthorization,
 } from '../../../scripts/a2-structural-inventory.mjs';
 
@@ -124,6 +125,35 @@ describe('A2 structural authorization inventory', () => {
       shopScope: 'unverified',
       privilegedOperations: [],
     });
+  });
+
+  it('blocks newly introduced unqualified surfaces while preserving reviewed legacy debt', () => {
+    const [legacy, introduced] = analyzeSource(
+      `
+      'use server';
+      export async function legacyPending() { return 'legacy'; }
+      export async function newPending() { return 'new'; }
+    `,
+      'lib/actions/example.ts',
+    ).map((surface) => ({ ...surface, status: 'PENDING' }));
+
+    expect(assertPendingSurfacesAreReviewed([legacy], [legacy.id])).toEqual({
+      pendingCount: 1,
+      unreviewed: [],
+    });
+    expect(() => assertPendingSurfacesAreReviewed([legacy, introduced], [legacy.id])).toThrow(
+      /newPending/,
+    );
+    expect(() => assertPendingSurfacesAreReviewed([legacy], [legacy.id, introduced.id])).toThrow(
+      /no longer PENDING/,
+    );
+    expect(() => assertPendingSurfacesAreReviewed([legacy], [legacy.id, legacy.id])).toThrow(
+      /duplicate/,
+    );
+    const invalidBaseline = ['invalid', 1] as unknown as string[];
+    expect(() => assertPendingSurfacesAreReviewed([legacy], invalidBaseline)).toThrow(
+      /array of surface IDs/,
+    );
   });
 
   it('fingerprints authorization primitives so changes to requireRole cannot bypass CI review', () => {
