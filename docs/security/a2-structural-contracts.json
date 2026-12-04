@@ -1,0 +1,3156 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/a2-structural-inventory.mjs",
+  "limits": [
+    "requireRole proves authentication, membership and listed role only; it does not prove shop or resource isolation.",
+    "Query filters and helper names are structural signals, not proof of argument provenance, SQL/RLS behavior, or runtime refusal.",
+    "STRUCTURALLY VERIFIED means the named structural signals exist; PENDING means source and existing tests do not jointly prove the complete access contract.",
+    "Every exported server action and HTTP route handler is fingerprinted; changing a surface requires reviewing and refreshing its entry."
+  ],
+  "scopeHelpers": [
+    {
+      "id": "lib/actions/merchant.ts#getMerchantAccountForUser",
+      "line": 52,
+      "astFingerprint": "f9874aa4cf09c786a0fe6cd9c90e75939f9307783238a130e09cda758e41588b"
+    },
+    {
+      "id": "lib/actions/orders.ts#getCurrentMember",
+      "line": 214,
+      "astFingerprint": "fafb19fd6d2f79f363dbb2504d0c9ecaf43f40f9e950b9d1f58af2541dcddbe0"
+    },
+    {
+      "id": "lib/actions/orders.ts#getMerchantAccountIdForActor",
+      "line": 894,
+      "astFingerprint": "0cd35b9b85cd04c25f9a13778be2a8c14e4248c8e3e837327d0765be9e783e85"
+    },
+    {
+      "id": "lib/actions/products.ts#getCurrentMember",
+      "line": 104,
+      "astFingerprint": "2c6b22e6aefa262d2fb29dfbe44793ffd98357e830e0aba580e4814766f1905d"
+    },
+    {
+      "id": "lib/actions/products.ts#requireMemberShopAccess",
+      "line": 136,
+      "astFingerprint": "a9c8365333354a2a96fb8ecba612881cd40d4010cde9b35078ed00c8403d59db"
+    },
+    {
+      "id": "lib/actions/safe-action.ts#actionClient",
+      "line": 13,
+      "astFingerprint": "52aac55fc39e54bc67d3c11e8b48303f3ab7fdd5086a919f7eb0f4c6e0352b58"
+    },
+    {
+      "id": "lib/actions/safe-action.ts#authActionClient",
+      "line": 38,
+      "astFingerprint": "a82d49f844c5c8223c621dbfb0f45c0a4ea04f76d0b53c58e6da2477cba35f88"
+    },
+    {
+      "id": "lib/actions/safe-action.ts#requireRole",
+      "line": 56,
+      "astFingerprint": "ad29d3c2b141287d1cd3e7e91b5395ea28acb4fe016b7ddb5730d9121887798b"
+    },
+    {
+      "id": "lib/ingestion/resolve-shop-context.ts#resolveShopContext",
+      "line": 7,
+      "astFingerprint": "a201fdc7d72116fe0992c72f9f04a3499b9d61445ad8110c5ea63b439dad024b"
+    },
+    {
+      "id": "lib/workspace/store.ts#getRequestStoreId",
+      "line": 128,
+      "astFingerprint": "2f38bb491582b4b3d946829feb09044d7ab4379e3bcb9fa82ff5032e2fe64683"
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "app/api/assistant/chat/route.ts#POST",
+      "kind": "route-handler",
+      "astFingerprint": "6166bda77780902a8ec9860a57b2a5a2a9d61b45e8a766381bf0f473b10d45e1",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member; conversation must remain bound to session tenant/user.",
+      "exception": null,
+      "contractProof": [
+        "app/api/assistant/chat/route.ts:51",
+        "lib/ia/server-context.ts",
+        "supabase/migrations/0040_phase8_ia_assistant.sql"
+      ],
+      "evidence": ["app/api/assistant/chat/route.ts:51"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "app/api/cron/keep-alive/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "7675e7a4c4f4506cd606f96a1fce75ee3e2343ef2a01d3db3d3bb8f3b9bf922f",
+      "status": "PENDING",
+      "contract": "Cron-only probe; exact CRON_SECRET bearer comparison before service-role client.",
+      "exception": "Public network route, guarded by configured cron bearer secret.",
+      "contractProof": ["app/api/cron/keep-alive/route.ts:9"],
+      "evidence": [
+        "app/api/cron/keep-alive/route.ts:9",
+        "app/api/cron/keep-alive/route.ts:9 (privileged operation: createProtectedSupabaseClient)",
+        "app/api/cron/keep-alive/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/cron/shopify-pcd-retention/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "5c1cd9e7b44861623780bd949943a64952a874914ee6384163a617d9cbdbfcef",
+      "status": "PENDING",
+      "contract": "Cron-only PCD retention; constant-time CRON_SECRET check before privileged work.",
+      "exception": "Public network route, guarded by configured cron bearer secret.",
+      "contractProof": ["app/api/cron/shopify-pcd-retention/route.ts:53"],
+      "evidence": [
+        "app/api/cron/shopify-pcd-retention/route.ts:53",
+        "app/api/cron/shopify-pcd-retention/route.ts:53 (privileged operation: createAdminClient)",
+        "app/api/cron/shopify-pcd-retention/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "route-gate:hasValidCronSecret",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createAdminClient",
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/cron/shopify-reconcile/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "5de270f5e5a594a7f894194dc12b8cb425398366e8151e47f9c2355697e20c12",
+      "status": "PENDING",
+      "contract": "Cron-only Shopify reconciliation; CRON_SECRET comparison before service-role work.",
+      "exception": "Public network route, guarded by configured cron bearer secret.",
+      "contractProof": ["app/api/cron/shopify-reconcile/route.ts:25"],
+      "evidence": [
+        "app/api/cron/shopify-reconcile/route.ts:25",
+        "app/api/cron/shopify-reconcile/route.ts:25 (privileged operation: createProtectedSupabaseClient)",
+        "app/api/cron/shopify-reconcile/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/cron/shopify-webhook-retry/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "a6838334a167fc2e2c004b9a01ad81eceab680114be1e9862c189b4b56c8be5e",
+      "status": "PENDING",
+      "contract": "Cron-only webhook replay; CRON_SECRET comparison before service-role work.",
+      "exception": "Public network route, guarded by configured cron bearer secret.",
+      "contractProof": ["app/api/cron/shopify-webhook-retry/route.ts:21"],
+      "evidence": [
+        "app/api/cron/shopify-webhook-retry/route.ts:21",
+        "app/api/cron/shopify-webhook-retry/route.ts:21 (privileged operation: createProtectedSupabaseClient)",
+        "app/api/cron/shopify-webhook-retry/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/internal/shopify-webhook-sweep/route.ts#POST",
+      "kind": "route-handler",
+      "astFingerprint": "c4fb4448a98987e3172a7d8dd18a5e38339cea3c643173386cea8922bb14f83a",
+      "status": "PENDING",
+      "contract": "QStash signature over raw body and expected URL before service-role use.",
+      "exception": "Public network route, guarded by valid QStash signature.",
+      "contractProof": ["app/api/internal/shopify-webhook-sweep/route.ts:21"],
+      "evidence": [
+        "app/api/internal/shopify-webhook-sweep/route.ts:21",
+        "app/api/internal/shopify-webhook-sweep/route.ts:21 (privileged operation: createProtectedSupabaseClient)",
+        "app/api/internal/shopify-webhook-sweep/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/orders/search/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "9fa655a27f8c7c80459790fa405fbd3a5b3bb82012aee8b5afec68baa17fe55b",
+      "status": "PENDING",
+      "contract": "Authenticated member search scoped to accessible shop and permitted role.",
+      "exception": null,
+      "contractProof": ["app/api/orders/search/route.ts:27"],
+      "evidence": ["app/api/orders/search/route.ts:27"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "app/api/orders/search/route.ts#POST",
+      "kind": "route-handler",
+      "astFingerprint": "d36c1d472af553d3ca0281ffafd483874492ca4ed5731ff2f79313ef81370258",
+      "status": "PENDING",
+      "contract": "Authenticated member search scoped to accessible shop and permitted role.",
+      "exception": null,
+      "contractProof": ["app/api/orders/search/route.ts:105"],
+      "evidence": ["app/api/orders/search/route.ts:105"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "app/api/rapport/route.tsx#GET",
+      "kind": "route-handler",
+      "astFingerprint": "2733de1956dc8c4733a6ba23ee30b84d3c394ed397b3e11c54623a6e88337e77",
+      "status": "PENDING",
+      "contract": "Authenticated member export with recent-auth, merchant/shop authorization, quota and bounded export.",
+      "exception": null,
+      "contractProof": ["app/api/rapport/route.tsx:64"],
+      "evidence": [
+        "app/api/rapport/route.tsx:64",
+        "app/api/rapport/route.tsx:102 (merchant_account_id eq)"
+      ],
+      "detectedAccess": "route-gate:getUser",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "app/api/shopify/callback/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "79bd5ea1476ceecc2d8199c52cb3bfb5e48fa5260b9c847b8e2c0760c5024e49",
+      "status": "PENDING",
+      "contract": "Public OAuth callback; signed state, HMAC, nonce/domain and app ownership before credential writes.",
+      "exception": "OAuth provider callback has no application session by design.",
+      "contractProof": ["app/api/shopify/callback/route.ts:136"],
+      "evidence": [
+        "app/api/shopify/callback/route.ts:136",
+        "app/api/shopify/callback/route.ts:136 (privileged operation: createSupabaseAdminClient)",
+        "app/api/shopify/callback/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "route-gate:verifyOAuthHmac",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/shopify/dsar/[artifactId]/download/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "c6439456c995c5ab565092206bc5bc5167fa45044afe750c5433c97d6cbb276c",
+      "status": "PENDING",
+      "contract": "Authenticated recent session, one-shot artifact authorization, merchant/shop binding and quota before private Storage read.",
+      "exception": null,
+      "contractProof": ["app/api/shopify/dsar/[artifactId]/download/route.ts:25"],
+      "evidence": [
+        "app/api/shopify/dsar/[artifactId]/download/route.ts:25",
+        "app/api/shopify/dsar/[artifactId]/download/route.ts:25 (privileged operation: createStorageAdminClient)"
+      ],
+      "detectedAccess": "route-gate:getUser",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createStorageAdminClient"]
+    },
+    {
+      "id": "app/api/shopify/dsar/[artifactId]/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "952ee061ce728ba15bb7698926272e28a71b0e0d2676095a4368e2894522f946",
+      "status": "PENDING",
+      "contract": "Authenticated recent session, artifact-to-shop/merchant authorization and quota before issuing download grant.",
+      "exception": null,
+      "contractProof": ["app/api/shopify/dsar/[artifactId]/route.ts:21"],
+      "evidence": ["app/api/shopify/dsar/[artifactId]/route.ts:21"],
+      "detectedAccess": "route-gate:getUser",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "app/api/shopify/embedded/install/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "06335310fa81e12185a635b945d8776f555b739b7afb42dd9690789c0483eac6",
+      "status": "PENDING",
+      "contract": "Authenticated Shopify member; domain and app label resolve to an accessible installation.",
+      "exception": null,
+      "contractProof": ["app/api/shopify/embedded/install/route.ts:32"],
+      "evidence": ["app/api/shopify/embedded/install/route.ts:32"],
+      "detectedAccess": "route-gate:getUser",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "app/api/shopify/embedded/session/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "19cf0924bf2187b71920f6352be03505772dd9dcce66187a1ca88c874ce6cee9",
+      "status": "PENDING",
+      "contract": "Valid Shopify session token; exact app audience, host/shop identity and pending-link intent.",
+      "exception": "App Bridge signed bearer replaces application cookie.",
+      "contractProof": ["app/api/shopify/embedded/session/route.ts:82"],
+      "evidence": [
+        "app/api/shopify/embedded/session/route.ts:82",
+        "app/api/shopify/embedded/session/route.ts:82 (privileged operation: createSupabaseAdminClient)",
+        "app/api/shopify/embedded/session/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "route-gate:verifyShopifySessionToken",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/shopify/entry/[appLabel]/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "a28929a25cf8a5ffa38467aeb31898ae8ddaaa8b270f61bb0118c691e64b1fd0",
+      "status": "PENDING",
+      "contract": "Public OAuth entry; app allowlist, signed state, nonce and bounded shop identity before redirect.",
+      "exception": "Public entry allows installation without an existing session.",
+      "contractProof": ["app/api/shopify/entry/[appLabel]/route.ts:64"],
+      "evidence": [
+        "app/api/shopify/entry/[appLabel]/route.ts:64",
+        "app/api/shopify/entry/[appLabel]/route.ts:64 (privileged operation: createSupabaseAdminClient)",
+        "app/api/shopify/entry/[appLabel]/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "route-gate:getUser",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/shopify/ingest/[token]/route.ts#POST",
+      "kind": "route-handler",
+      "astFingerprint": "94fb3121aac227eb7e19ee4c1bdea8a0a71d46bea92b83a9c52d9a484783d52a",
+      "status": "PENDING",
+      "contract": "Opaque per-shop token, app binding, HMAC and signed shop-domain agreement before webhook processing.",
+      "exception": "Webhook has no app cookie; opaque token plus signature is the caller identity.",
+      "contractProof": [
+        "app/api/shopify/ingest/[token]/route.ts:154",
+        "tests/e2e/shopify-ingest-token-endpoint.spec.ts"
+      ],
+      "evidence": [
+        "app/api/shopify/ingest/[token]/route.ts:154",
+        "app/api/shopify/ingest/[token]/route.ts:154 (privileged operation: createSupabaseAdminClient)",
+        "app/api/shopify/ingest/[token]/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/shopify/install/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "df873748d57b486d5e009aa9b5fa3ca3e71e2945f6a3f4476b0c2e5d346b1e47",
+      "status": "PENDING",
+      "contract": "Authenticated owner/manager; merchant membership, installation state and OAuth state/nonce before redirect.",
+      "exception": null,
+      "contractProof": ["app/api/shopify/install/route.ts:45"],
+      "evidence": ["app/api/shopify/install/route.ts:45"],
+      "detectedAccess": "route-gate:getUser",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "app/api/shopify/webhooks/route.ts#POST",
+      "kind": "route-handler",
+      "astFingerprint": "13b4736765da9856ba68b3f18ff2d5399e954571f468457b4f653af6d5912042",
+      "status": "PENDING",
+      "contract": "Valid Shopify HMAC and app/shop/domain identity before webhook event processing.",
+      "exception": "Shopify delivery cannot carry app cookie; HMAC identifies caller.",
+      "contractProof": ["app/api/shopify/webhooks/route.ts:298"],
+      "evidence": [
+        "app/api/shopify/webhooks/route.ts:298",
+        "app/api/shopify/webhooks/route.ts:298 (privileged operation: createSupabaseAdminClient)",
+        "app/api/shopify/webhooks/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "route-gate:verifyWebhookHmac",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/woocommerce/callback/route.ts#POST",
+      "kind": "route-handler",
+      "astFingerprint": "360b20f2bd5059665344b254ea4d621cb129fd5bc08f43a9b643ac4fc815e922",
+      "status": "PENDING",
+      "contract": "One-time callback intent/state, bounded strict payload, remote identity and merchant binding before credential persistence.",
+      "exception": "WooCommerce callback has no app session; callback intent correlates the flow.",
+      "contractProof": ["app/api/woocommerce/callback/route.ts:103"],
+      "evidence": [
+        "app/api/woocommerce/callback/route.ts:103",
+        "app/api/woocommerce/callback/route.ts:103 (privileged operation: createSupabaseAdminClient)",
+        "app/api/woocommerce/callback/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/api/woocommerce/webhooks/[token]/route.ts#POST",
+      "kind": "route-handler",
+      "astFingerprint": "699604013ef26286235a3284f78b117e19e6c1013c718744ef53fa369cdbac3c",
+      "status": "PENDING",
+      "contract": "Opaque per-connection token and WooCommerce signature resolved against connection before order persistence.",
+      "exception": "Webhook has no app cookie; token plus HMAC identifies caller.",
+      "contractProof": ["app/api/woocommerce/webhooks/[token]/route.ts:116"],
+      "evidence": [
+        "app/api/woocommerce/webhooks/[token]/route.ts:116",
+        "app/api/woocommerce/webhooks/[token]/route.ts:116 (privileged operation: createSupabaseAdminClient)",
+        "app/api/woocommerce/webhooks/[token]/route.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "route-gate:verifySignature",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "app/auth/callback/route.ts#GET",
+      "kind": "route-handler",
+      "astFingerprint": "fb1470fdef0d6b941356c704a4e6227c144c3d6667599cdd6e76ceb0bf79d635",
+      "status": "PENDING",
+      "contract": "Single-use auth code exchange and allowlisted redirect path.",
+      "exception": "Email confirmation and recovery links precede app session.",
+      "contractProof": [
+        "app/auth/callback/route.ts:34",
+        "tests/rls/pwd-reset-recovery-flow.rls.test.ts:264"
+      ],
+      "evidence": ["app/auth/callback/route.ts:33"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "app/monitoring/route.ts#POST",
+      "kind": "route-handler",
+      "astFingerprint": "289f9c2ac257a56482748ceac4fe16bb87119816a785dc3de39359d7ce743732",
+      "status": "PENDING",
+      "contract": "Configured DSN allowlist, bounded envelope and fixed upstream; no app data access.",
+      "exception": "Browser telemetry tunnel is intentionally public.",
+      "contractProof": ["app/monitoring/route.ts:13"],
+      "evidence": ["app/monitoring/route.ts:12"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/account.ts#changeEmailAction",
+      "kind": "server-action",
+      "astFingerprint": "87f0b10879699e9cc45ec0f14223f20d693ca8a3b597b487b3563422ad4b2884",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/account.ts:54"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/account.ts#changePasswordAction",
+      "kind": "server-action",
+      "astFingerprint": "0ff1daab4476d11fd74e0409d9804704f47f451cd26507555c8a75581c8b6f31",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/account.ts:30"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/address.ts#upsertOrderDeliveryAddressAction",
+      "kind": "server-action",
+      "astFingerprint": "7f428467babf21b078218a6bb77c48cec3766dbc55ff3044320344653a8822e7",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/address.ts:67",
+        "lib/actions/address.ts:81 (merchant_account_id eq)",
+        "lib/actions/address.ts:109 (merchant_account_id eq)",
+        "lib/actions/address.ts:131 (merchant_account_id eq)",
+        "lib/actions/address.ts:143 (merchant_account_id eq)",
+        "lib/actions/address.ts:164 (merchant_account_id eq)",
+        "lib/actions/address.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/assignment-stock.ts#getDriverAvailableStockForAssignmentAction",
+      "kind": "server-action",
+      "astFingerprint": "1edf80f4689395ae50957f4efe457fcd7354ccff99ac71105131684cec466b68",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope trusted-membership-source; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/assignment-stock.ts:36",
+        "lib/actions/assignment-stock.ts:44 (shop_id eq)",
+        "lib/actions/assignment-stock.ts:44 (merchant_account_id eq)",
+        "lib/actions/assignment-stock.ts:55 (shop_id eq)",
+        "lib/actions/assignment-stock.ts:55 (merchant_account_id eq)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/assistant.ts#createConversationAction",
+      "kind": "server-action",
+      "astFingerprint": "9915fb3db7d243246ebbd8f643a45f854786eea1bf885ccf58ec2baa4ec0d206",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/assistant.ts:26"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/assistant.ts#getConversationMessagesAction",
+      "kind": "server-action",
+      "astFingerprint": "17112fbce15fd29ac5318ae2f2b646db98e71dcee996a88d9cf95681ca317470",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/assistant.ts:68"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/assistant.ts#listConversationsAction",
+      "kind": "server-action",
+      "astFingerprint": "3b1b264d6adb2f2d34a67095afc7c4d5420930d7d48665ca9ab3af0cc935dc2b",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/assistant.ts:47"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/auth.ts#signInAction",
+      "kind": "server-action",
+      "astFingerprint": "5fc637eebad832263dce8fd9f8e0055be930f3f55b69feff713d931b9cd56547",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Public authentication flow; its operation is intentionally reachable before a session exists.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/auth.ts:231",
+        "lib/actions/auth.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "public-auth-flow",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/auth.ts#signOutAction",
+      "kind": "server-action",
+      "astFingerprint": "c32c9d9f79767b0dbd303f01dc0fbb5081db1b54a7facd53c2c5bdf9194bdfe2",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/auth.ts:262",
+        "lib/actions/auth.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/auth.ts#signUpAction",
+      "kind": "server-action",
+      "astFingerprint": "c6924cf36a619c7a155eff0f16906d3ed8c4a2991646f36278e0a6193fd88888",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Public authentication flow; its operation is intentionally reachable before a session exists.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/auth.ts:104",
+        "lib/actions/auth.ts:104 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/auth.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "public-auth-flow",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/customers.ts#getCustomerAction",
+      "kind": "server-action",
+      "astFingerprint": "8aafc1192be90344d3695d4a14c01d7471c9e99e3ffb4b3500fbbe2ea142a40a",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope trusted-membership-source; shop scope client-or-unverified-shop-input.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/customers.ts:200",
+        "lib/actions/customers.ts:211 (shop_id eq)",
+        "lib/actions/customers.ts:211 (merchant_account_id eq)",
+        "lib/actions/customers.ts:227 (shop_id eq)",
+        "lib/actions/customers.ts:227 (merchant_account_id eq)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/customers.ts#listCustomersAction",
+      "kind": "server-action",
+      "astFingerprint": "3c3833a7e4c968f017b2c260bb5416d50295cb9e50bb84fc6db2ddbcdc9a61b2",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/customers.ts:114"],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getAlerts",
+      "kind": "server-action",
+      "astFingerprint": "a6cad193305ea1a46610bef5f2898bf6e3d699dfe27fcb763b4186afe619f180",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: custom-auth-evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:757"],
+      "detectedAccess": "custom-auth-evidence",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getAlertsAction",
+      "kind": "server-action",
+      "astFingerprint": "87669e29a625a24631e1d80204955496775b739bec6b1b0d4ce77246fbc22ef2",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:770"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getCodBreakdown",
+      "kind": "server-action",
+      "astFingerprint": "c2dd1cb0db208d2bddefe127f3762793246f13bd331454cbb1b437c45cda107d",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:674"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getCodBreakdownAction",
+      "kind": "server-action",
+      "astFingerprint": "b843b67153fc0ed0a4290ef4472fa88a6c68e2b907604e8a68a4a9955ab4ef66",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:698"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getDashboardCashCollectedByProduct",
+      "kind": "server-action",
+      "astFingerprint": "666096b6ddd75c33c1c4daafcd4cf32a31e8e374be5e0ec5c5fd8f10824f5aec",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:1003"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getDashboardCashCollectedTotal",
+      "kind": "server-action",
+      "astFingerprint": "f62803262d8ae8a4b86e36ba6908c74eabc9aa54c2f38770e9848d27cd889e3a",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:979"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getDashboardDeliveriesByProduct",
+      "kind": "server-action",
+      "astFingerprint": "e0aa5a9221839830497ad8383fc36a357d050b444c90131767ff7d9bb38387e5",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:1030"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getDashboardKpi",
+      "kind": "server-action",
+      "astFingerprint": "5d3a2f746acbf6c67edc2077334381a1378ed999fae1ddd39c0cdeb732bfbbd8",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:547"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getDashboardKpiAction",
+      "kind": "server-action",
+      "astFingerprint": "4726f1126c4fd747e3133691b7699fbcfc8aa9fffeaa896d3123e682d90935b8",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:564"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getPriorityCounts",
+      "kind": "server-action",
+      "astFingerprint": "55a34b54c219a0467bd7b8fd6dc1bab6bb9a182235b36eeaa5cadf37bea2ff13",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:963"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getRecentActivity",
+      "kind": "server-action",
+      "astFingerprint": "2cb68b31517dd70fe9e0c998b10a53dbc3da908325b63b41a5b389348b56dcaf",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:723"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getRecentActivityAction",
+      "kind": "server-action",
+      "astFingerprint": "86dcb0d62a6355724683e86a39f64c6af17c031bb8fbf8a7b4e356725b65156f",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:739"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getRevenue30d",
+      "kind": "server-action",
+      "astFingerprint": "c2b0c4f128c7a2cb933a7d513bbd55ce7c0087808db1344984308cda4e64fe40",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:592"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getRevenue30dAction",
+      "kind": "server-action",
+      "astFingerprint": "95ffed7d061a8e7cfe0b6d7cf78128c48970cc726e0076403365bc4f2acd1c6d",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:608"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getShopPerformance",
+      "kind": "server-action",
+      "astFingerprint": "dfded5f6393ae6ce9976eb7e5fa2e500764f809c86188269bc8cdc7a55fe74a4",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:621"],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/dashboard.ts#getShopPerformanceAction",
+      "kind": "server-action",
+      "astFingerprint": "64e34d0b7d2a97aebaa21a96ad7a013699042bb6d45042d212a52b69c33d98b6",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/dashboard.ts:649"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/drivers.ts#getActiveDrivers",
+      "kind": "server-action",
+      "astFingerprint": "4c919b60dc4eb5bc97026b9797267c7325f3c0efa2575e1b52f0605290eebe00",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: custom-auth-evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/drivers.ts:183",
+        "lib/actions/drivers.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "custom-auth-evidence",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/drivers.ts#getAllSettlementHistory",
+      "kind": "server-action",
+      "astFingerprint": "04539ba2154a0066ade9754e0aa7a1f3258483e813e18983a4ae6f9181636081",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/drivers.ts:622",
+        "lib/actions/drivers.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/drivers.ts#getDriverAvailableStock",
+      "kind": "server-action",
+      "astFingerprint": "39772b10bca1c1d2f45236d51daad477179cd34df6e1d4b457a790603a119de2",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/drivers.ts:352",
+        "lib/actions/drivers.ts:359 (merchant_account_id eq)",
+        "lib/actions/drivers.ts:375 (merchant_account_id eq)",
+        "lib/actions/drivers.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/drivers.ts#getDriverCashConsolidation",
+      "kind": "server-action",
+      "astFingerprint": "a4c1583fb333911fbbe8b9a6e28f381b35e56f83c77a00f8ae1529d6fd4b5861",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/drivers.ts:437",
+        "lib/actions/drivers.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/drivers.ts#getDriverPerformance",
+      "kind": "server-action",
+      "astFingerprint": "80c5c9cef0906681a38bd4f8d3eba852c4b1460dc3aff863d190c352cffef876",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/drivers.ts:492",
+        "lib/actions/drivers.ts:500 (merchant_account_id eq)",
+        "lib/actions/drivers.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/drivers.ts#getDriversCashOnHandTotal",
+      "kind": "server-action",
+      "astFingerprint": "2d7adad22f486e13535d75f3faf77a3807d21bee02692d8666c46744c1df74ed",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/drivers.ts:634",
+        "lib/actions/drivers.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/drivers.ts#getDriverSettlementHistory",
+      "kind": "server-action",
+      "astFingerprint": "dd320fe9583ae65b020d41c36af5ea8b648435f94cfa4337499e22b979bdaaaf",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/drivers.ts:617",
+        "lib/actions/drivers.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/drivers.ts#getDriverStockOnHand",
+      "kind": "server-action",
+      "astFingerprint": "5db63f6e97366416f580f6820bf9408b444664b67be5a1f4c4d2bbd0fe5f9baa",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/drivers.ts:286",
+        "lib/actions/drivers.ts:293 (merchant_account_id eq)",
+        "lib/actions/drivers.ts:311 (merchant_account_id eq)",
+        "lib/actions/drivers.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/drivers.ts#setDriverStockAction",
+      "kind": "server-action",
+      "astFingerprint": "096d97d73c027a78f42b0c22b5673d64908f9fbe33effbcd234ebef62c8a944e",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/drivers.ts:59",
+        "lib/actions/drivers.ts:85 (shop_id eq)",
+        "lib/actions/drivers.ts:85 (merchant_account_id eq)",
+        "lib/actions/drivers.ts:92 (shop_id eq)",
+        "lib/actions/drivers.ts:92 (merchant_account_id eq)",
+        "lib/actions/drivers.ts:114 (shop_id eq)",
+        "lib/actions/drivers.ts:114 (merchant_account_id eq)",
+        "lib/actions/drivers.ts:135 (shop_id eq)",
+        "lib/actions/drivers.ts:135 (merchant_account_id eq)",
+        "lib/actions/drivers.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/expenses.ts#createExpenseAction",
+      "kind": "server-action",
+      "astFingerprint": "a48bc750825d66b3561b94f09a4358eaaccbaf7cc07f6393676988aa33c1374c",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/expenses.ts:80",
+        "lib/actions/expenses.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/expenses.ts#deleteExpenseAction",
+      "kind": "server-action",
+      "astFingerprint": "1bd39bc88be4baf4b50959410176ac241ff13b2d50d1a2973d5b0fc320a3b5ca",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/expenses.ts:163",
+        "lib/actions/expenses.ts:168 (merchant_account_id eq)",
+        "lib/actions/expenses.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/expenses.ts#listExpenseCategoriesAction",
+      "kind": "server-action",
+      "astFingerprint": "1ae41b2e61e1e7c7d3417a2ba9e15ff256355bef1536e31003d83bedd742610b",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/expenses.ts:48",
+        "lib/actions/expenses.ts:53 (merchant_account_id eq)",
+        "lib/actions/expenses.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/expenses.ts#listExpensesAction",
+      "kind": "server-action",
+      "astFingerprint": "adea63e406a34b6400601ac5119e7d5a87b98089b5ee7c23d36c03dd88ef666d",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/expenses.ts:63",
+        "lib/actions/expenses.ts:69 (merchant_account_id eq)",
+        "lib/actions/expenses.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/expenses.ts#updateExpenseAction",
+      "kind": "server-action",
+      "astFingerprint": "6675b753ece45a5bf35a2024b5ea9ba59c5a81f0a7e47e1da17befacab4105c0",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/expenses.ts:118",
+        "lib/actions/expenses.ts:136 (merchant_account_id eq)",
+        "lib/actions/expenses.ts:147 (merchant_account_id eq)",
+        "lib/actions/expenses.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/feedback.ts#submitFeedbackAction",
+      "kind": "server-action",
+      "astFingerprint": "740e5bd8f004bb0981a45cbd77f55cf11b0f01d7da7912eb43890e381b0abc51",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/feedback.ts:20"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/finance-settings.ts#getMerchantSettingsAction",
+      "kind": "server-action",
+      "astFingerprint": "2a1ba6483f8eb9c706859d5157652cff90e1ab98a0049e7db4be549ddef4a416",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/finance-settings.ts:107",
+        "lib/actions/finance-settings.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/finance-settings.ts#updateMerchantSettingsAction",
+      "kind": "server-action",
+      "astFingerprint": "338f1d4ae8a36c66fc813ebbf78e92366688c81e1f8aa3cc4928d940578ed52d",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/finance-settings.ts:120",
+        "lib/actions/finance-settings.ts:132 (merchant_account_id eq)",
+        "lib/actions/finance-settings.ts:120 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/finance-settings.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/finance.ts#getCashAgingAction",
+      "kind": "server-action",
+      "astFingerprint": "3d2452b10d021428ec43193c11b0cf9b71fd440ec7322b32bbe681c289cd0724",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/finance.ts:376"],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/finance.ts#getDriverSettlementsAction",
+      "kind": "server-action",
+      "astFingerprint": "5d4e77057fc3973d97b24afb7102498920599a30596f07fcacf0803037293321",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/finance.ts:205"],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/finance.ts#getFinanceKpisAction",
+      "kind": "server-action",
+      "astFingerprint": "847628ba515e44e43aaca9bbb485a6f0fca93d6731ba2bfb0e0c7c86bbfe936e",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/finance.ts:358"],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/finance.ts#listDriverOutstandingAction",
+      "kind": "server-action",
+      "astFingerprint": "0becc46588c9c5917548ab36c113138fc4870627849ff192162437ff3c333dcd",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/finance.ts:237",
+        "lib/actions/finance.ts:242 (merchant_account_id eq)",
+        "lib/actions/finance.ts:257 (merchant_account_id eq)",
+        "lib/actions/finance.ts:273 (merchant_account_id eq)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/finance.ts#recordSettlementAction",
+      "kind": "server-action",
+      "astFingerprint": "3d2bdef980acf12963a09e67075e7bdad7c3da3598c6959227ba92c009344c6d",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/finance.ts:165"],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/finance.ts#writeOffShortfallAction",
+      "kind": "server-action",
+      "astFingerprint": "9a0188d207120c46a83889cda7799efbb56d186dd318a0ea98d4786b0854047e",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/finance.ts:212"],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/invitations.ts#acceptInvitationTokenAction",
+      "kind": "server-action",
+      "astFingerprint": "63b353ee7944fcb7f4206f44f2ca79a30a9c51cff3733a9e8015d094bf8bb685",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/invitations.ts:40"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/invitations.ts#acceptPendingInvitationAction",
+      "kind": "server-action",
+      "astFingerprint": "27a8215a351606f06cd9f126ab7138138ec34322e729bd88d89c8d95542abac3",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/invitations.ts:68"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/legal.ts#acceptCurrentLegalDocumentsAction",
+      "kind": "server-action",
+      "astFingerprint": "15a3ba1535872a77890cf642dfb670550444d38295ccf3806eff279641056137",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/legal.ts:14"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/loss-analytics.ts#getLossAnalyticsAction",
+      "kind": "server-action",
+      "astFingerprint": "6681874c0ffa09062f655568fb85a26f58de1975667e42664a752008755c58ed",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope client-or-unverified-shop-input.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/loss-analytics.ts:114",
+        "lib/actions/loss-analytics.ts:123 (merchant_account_id eq)",
+        "lib/actions/loss-analytics.ts:134 (shop_id eq)",
+        "lib/actions/loss-analytics.ts:141 (merchant_account_id eq)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/merchant.ts#completeOnboardingAction",
+      "kind": "server-action",
+      "astFingerprint": "0f45232f05673e58f4551c00be25896f6cf723438fce357949f27dd5f588fcea",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/merchant.ts:138",
+        "lib/actions/merchant.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/merchant.ts#getMerchantAccount",
+      "kind": "server-action",
+      "astFingerprint": "54960ececb92c7c7de4793407731ee8776bbb07cddb8aa3c5fc3cf2fc384f75b",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: custom-auth-evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/merchant.ts:62",
+        "lib/actions/merchant.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "custom-auth-evidence",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/merchant.ts#updateMerchantProfileAction",
+      "kind": "server-action",
+      "astFingerprint": "cc0ed2bae9f92731e6f157b63d556cfc0a6cc505b22da830db140bb62fb27acd",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/merchant.ts:156",
+        "lib/actions/merchant.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#commitCsvOrderImportAction",
+      "kind": "server-action",
+      "astFingerprint": "789801c2394a6515baea7ad74b57f18be693c5322d08a6eedeeedea6389aedb4",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1706",
+        "lib/actions/orders.ts:1706 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#createManualOrderAction",
+      "kind": "server-action",
+      "astFingerprint": "828650248a1961c9cce01646900f8d96fa8759ddbcdb38a5cda423eb21d37870",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope trusted-membership-source; shop scope client-or-unverified-shop-input.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1417",
+        "lib/actions/orders.ts:1452 (merchant_account_id eq)",
+        "lib/actions/orders.ts:1522 (shop_id eq)",
+        "lib/actions/orders.ts:1522 (merchant_account_id eq)",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#getOrderAmountsForAssignmentAction",
+      "kind": "server-action",
+      "astFingerprint": "c07a06c046eb3d8ae28ba6058321b30e6cccf9d373448bda23570d5b17d62552",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:2216",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#getOrderById",
+      "kind": "server-action",
+      "astFingerprint": "55d5912c6492a77a0493dec09fc9f69b7fcd87ab0ecf3c1a42d6e1e80efe2798",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1293",
+        "lib/actions/orders.ts:1311 (merchant_account_id eq)",
+        "lib/actions/orders.ts:1318 (merchant_account_id eq)",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#getOrderCartEditorDataAction",
+      "kind": "server-action",
+      "astFingerprint": "93744735785064b521af20821b0f8115229e06bec51868ff6d4255e9678d3aa2",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:2042",
+        "lib/actions/orders.ts:2067 (merchant_account_id eq)",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#getOrderRequiredStockAction",
+      "kind": "server-action",
+      "astFingerprint": "74b083e2599c1dfb1bd93d2e0650df85b7113c15d0f7706725a45133f4b56cae",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:2293",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#getOrders",
+      "kind": "server-action",
+      "astFingerprint": "32776cb64f011c6d47eda2c73345667bdbebd73078d49d0c2cb22ef3f065bf63",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1009",
+        "lib/actions/orders.ts:1028 (shop_id eq)",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#getOrdersPageData",
+      "kind": "server-action",
+      "astFingerprint": "0c9fdf867ecb8b095e9d238236e7a1107b8634f350d59f3aec108059b16542f3",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1102",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#getOrdersPageList",
+      "kind": "server-action",
+      "astFingerprint": "1fe6c686d429f1c19fb4d16ed88071e065a4230527006f3a69b8638d3083ef7a",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1113",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#getOrderTimeline",
+      "kind": "server-action",
+      "astFingerprint": "3e1ce736ae1a7907c0c3a6261838deb4a99f979a4ee1eb23548fdb6918b16e61",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1360",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#getOrderViewCountsForPage",
+      "kind": "server-action",
+      "astFingerprint": "1a9ae79f4e2a33e64ba853e95d6b366521fa9c79247427913f04aed961cf5ca5",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1127",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#loadMoreOrdersAction",
+      "kind": "server-action",
+      "astFingerprint": "06ceb4e4b56d16796aafcc3ccd64db2277c282d309dcfb8eda9f43eccc36a5f1",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1242",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#logCallAction",
+      "kind": "server-action",
+      "astFingerprint": "8586646c781e8bd0455d4da86dbcdaa846e52e69d7cba04517b34cd970e66c32",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1796",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#performReassignDriverForContext",
+      "kind": "server-action",
+      "astFingerprint": "9ebb1627e5d405c0b54b10b3a21df309529b1ba87ece3427f3759ff9e74c113a",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:2406",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#previewCsvOrderImportAction",
+      "kind": "server-action",
+      "astFingerprint": "a00247b7b0698c863227872c7526dbdfd2d9c00199821c099760f37da6c9d07c",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1675",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#reassignOrderDriverAction",
+      "kind": "server-action",
+      "astFingerprint": "0172ca04cf0ad18dfc01e1bb49a65b02132e155b78e3b450529ebcffe773d346",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:2505",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#reduceOrderCartPostAssignmentAction",
+      "kind": "server-action",
+      "astFingerprint": "a2932744dbee1517cde9d54106ebe1c2feb7cbf1f0f44a1a788aa155465033bb",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:2154",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#replaceOrderCartAction",
+      "kind": "server-action",
+      "astFingerprint": "05119b1e8b3c45b98bf8a9f9c242acfc2b73cab1fbf072ac4bc1fbb6a4f3dd29",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:2115",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#setOrderNoteAction",
+      "kind": "server-action",
+      "astFingerprint": "a828f74f92c9bdfaf7b2d0ce421722524a57d06b42f8d5596b49d442a2bf9324",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:2535",
+        "lib/actions/orders.ts:2547 (merchant_account_id eq)",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#transitionOrderStatusAction",
+      "kind": "server-action",
+      "astFingerprint": "0af0c2f31450cb2656d909900367567f9105bc9ca729377374fffc50b024d38a",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1743",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#updateCodStatusAction",
+      "kind": "server-action",
+      "astFingerprint": "93b7fdc53f532da94db134c23f67b3410e675cd1e399fcc466dcc0be484916b6",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1905",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/orders.ts#updateOrderAmountsAction",
+      "kind": "server-action",
+      "astFingerprint": "b25ee7df1c1a2c48e1e6a41183dc1da096ae1b71f12ae8b1484ad08c7f192a19",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/orders.ts:1948",
+        "lib/actions/orders.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/password-reset.ts#requestPasswordResetAction",
+      "kind": "server-action",
+      "astFingerprint": "5c7365a563e0b3a6b499d047303a7c1b953e29ee7af47f803b06b4f36e33d351",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Public authentication flow; its operation is intentionally reachable before a session exists.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/password-reset.ts:49"],
+      "detectedAccess": "public-auth-flow",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/password-reset.ts#updatePasswordFromRecoveryAction",
+      "kind": "server-action",
+      "astFingerprint": "d02b3cc6dd4627a7253403720de848ffab5f99f49763f42d55bfa87081d49a35",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/password-reset.ts:96"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/pcd-access.ts#recordWhatsappShareAction",
+      "kind": "server-action",
+      "astFingerprint": "7c668caa0ea6e13cc414600fa7be30334a19ea45e4878d02366f7e0f2d49f41a",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/pcd-access.ts:12"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/products.ts#createProductAction",
+      "kind": "server-action",
+      "astFingerprint": "d4b88d3d8af281ee55de866004fe891b7d5b7a383e107659f0ce1f892a44057d",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/products.ts:384",
+        "lib/actions/products.ts:384 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/products.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/products.ts#getBundleCompositionAction",
+      "kind": "server-action",
+      "astFingerprint": "f177324e82bfce7dfaec86ed051d9cc7bcadd95894931b30dbbb8b48c0ff2d60",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/products.ts:587",
+        "lib/actions/products.ts:594 (shop_id eq)",
+        "lib/actions/products.ts:594 (merchant_account_id eq)",
+        "lib/actions/products.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/products.ts#getProductCatalogPageData",
+      "kind": "server-action",
+      "astFingerprint": "df624e079639be20dc2cf269f2575e0631acc84e8cca501afea6ddc84ac9ecbb",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/products.ts:323",
+        "lib/actions/products.ts:337 (shop_id eq)",
+        "lib/actions/products.ts:337 (merchant_account_id eq)",
+        "lib/actions/products.ts:361 (shop_id eq)",
+        "lib/actions/products.ts:361 (merchant_account_id eq)",
+        "lib/actions/products.ts:323 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/products.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/products.ts#getProductsPageData",
+      "kind": "server-action",
+      "astFingerprint": "b952410bc74f9dbd50446670d97f3f369393dd212ce844987a6db5e6dbf2c52d",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/products.ts:173",
+        "lib/actions/products.ts:202 (shop_id eq)",
+        "lib/actions/products.ts:202 (merchant_account_id eq)",
+        "lib/actions/products.ts:235 (shop_id eq)",
+        "lib/actions/products.ts:235 (merchant_account_id eq)",
+        "lib/actions/products.ts:173 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/products.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/products.ts#getStockCatalogSummaryData",
+      "kind": "server-action",
+      "astFingerprint": "d75e2ebaf6d266b4cf6270f75cead983dc34ae7a1a2339c5f8d14588026087e3",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/products.ts:291",
+        "lib/actions/products.ts:291 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/products.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/products.ts#loadMoreProductsAction",
+      "kind": "server-action",
+      "astFingerprint": "e8d8444ea56b018f392c1d2dbd5c6bd766a86108862ade4ded2626602923a539",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope client-or-unverified-shop-input.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/products.ts:455",
+        "lib/actions/products.ts:496 (shop_id eq)",
+        "lib/actions/products.ts:496 (merchant_account_id eq)",
+        "lib/actions/products.ts:529 (shop_id eq)",
+        "lib/actions/products.ts:529 (merchant_account_id eq)",
+        "lib/actions/products.ts:455 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/products.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/products.ts#saveBundleConfigurationAction",
+      "kind": "server-action",
+      "astFingerprint": "88b9d6803e0d4ca5eea4dbf40d668af36557dc9cb408f0bb091d63908c0296c0",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope client-or-unverified-shop-input.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/products.ts:628",
+        "lib/actions/products.ts:686 (shop_id eq)",
+        "lib/actions/products.ts:686 (merchant_account_id eq)",
+        "lib/actions/products.ts:703 (shop_id eq)",
+        "lib/actions/products.ts:703 (merchant_account_id eq)",
+        "lib/actions/products.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/products.ts#updateProductUnitCostAction",
+      "kind": "server-action",
+      "astFingerprint": "921c4fd8006bf23171241579a099eafca14eacbe60bd9ec0d02e5c0097617a1d",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/products.ts:423",
+        "lib/actions/products.ts:436 (shop_id eq)",
+        "lib/actions/products.ts:436 (merchant_account_id eq)",
+        "lib/actions/products.ts:423 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/products.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/profit.ts#getFinanceChartsAction",
+      "kind": "server-action",
+      "astFingerprint": "7bbd4830dbe435130431c73824a547de7c65c0ec931880b760eba19392623596",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope client-or-unverified-shop-input.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/profit.ts:54",
+        "lib/actions/profit.ts:62 (merchant_account_id eq)",
+        "lib/actions/profit.ts:68 (merchant_account_id eq)",
+        "lib/actions/profit.ts:72 (merchant_account_id eq)",
+        "lib/actions/profit.ts:80 (shop_id eq)",
+        "lib/actions/profit.ts:82 (shop_id eq)",
+        "lib/actions/profit.ts:54 (privileged operation: createFinanceAdminClient)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/profit.ts#getFinanceReportAction",
+      "kind": "server-action",
+      "astFingerprint": "c1d9b68175ae025ad5c7a31114a3edba8a2a12eaf25f87367452d55897bd47f8",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/profit.ts:23",
+        "lib/actions/profit.ts:23 (privileged operation: createFinanceAdminClient)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": ["createFinanceAdminClient"]
+    },
+    {
+      "id": "lib/actions/purchases.ts#addPurchaseLotLineAction",
+      "kind": "server-action",
+      "astFingerprint": "9b798d0c3ca780cc92b196b4395173f6a59c4e700a92bb40baa82c91ab1fb3c7",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:151",
+        "lib/actions/purchases.ts:166 (shop_id eq)",
+        "lib/actions/purchases.ts:166 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:151 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#correctPurchaseLotTransportAction",
+      "kind": "server-action",
+      "astFingerprint": "f54a35432be9c9cf591b1769824b9f10e49842cb125bf8600673abc478e0351d",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:682",
+        "lib/actions/purchases.ts:698 (shop_id eq)",
+        "lib/actions/purchases.ts:698 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:682 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#createProductAdSpendAction",
+      "kind": "server-action",
+      "astFingerprint": "35c139efb380acc7a5f688943a1b7db7bc80212257e03f101d716e2a39810801",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:741",
+        "lib/actions/purchases.ts:756 (shop_id eq)",
+        "lib/actions/purchases.ts:756 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:765 (shop_id eq)",
+        "lib/actions/purchases.ts:765 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:791 (shop_id eq)",
+        "lib/actions/purchases.ts:791 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:741 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#createPurchaseLotAction",
+      "kind": "server-action",
+      "astFingerprint": "49f2d38e6b714873b69f8ecb7fc3933a9da9f7db8d2326e9ae050cbebd628e8e",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:80",
+        "lib/actions/purchases.ts:80 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#getProductAdSpendCandidateLotsAction",
+      "kind": "server-action",
+      "astFingerprint": "35f9b9c6051c1ee3c12bb5de5f56ee5dbb363faa43f7ab231d3f211751b83cf5",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:845",
+        "lib/actions/purchases.ts:857 (shop_id eq)",
+        "lib/actions/purchases.ts:857 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:866 (shop_id eq)",
+        "lib/actions/purchases.ts:866 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:882 (shop_id eq)",
+        "lib/actions/purchases.ts:882 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:845 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#getPurchaseLotPageData",
+      "kind": "server-action",
+      "astFingerprint": "f89cefdb4542ff0c24e92a0e217f9155b7398a7cfee3944190287021c1c210b4",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: custom-auth-evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:378",
+        "lib/actions/purchases.ts:400 (shop_id eq)",
+        "lib/actions/purchases.ts:400 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:412 (shop_id eq)",
+        "lib/actions/purchases.ts:412 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:378 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "custom-auth-evidence",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#getPurchaseLotProfitability",
+      "kind": "server-action",
+      "astFingerprint": "a6180be8dd196c12698dbe9ba0201680a776979650f9afaab6078be72a9dd4b1",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:498",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#markLotInTransitAction",
+      "kind": "server-action",
+      "astFingerprint": "8c762630314c758629b9248a460df2107cce1986b0c50328283f1f63f27b2649",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:243",
+        "lib/actions/purchases.ts:254 (shop_id eq)",
+        "lib/actions/purchases.ts:254 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:243 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#receiveLotAction",
+      "kind": "server-action",
+      "astFingerprint": "c05b608eef6e41220aa7abf181c0689f52af5bd5ba2b5ee61ada7d0cec515eb0",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:269",
+        "lib/actions/purchases.ts:285 (shop_id eq)",
+        "lib/actions/purchases.ts:285 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:296 (shop_id eq)",
+        "lib/actions/purchases.ts:296 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:269 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#removePurchaseLotLineAction",
+      "kind": "server-action",
+      "astFingerprint": "71b61dd8ec6778fbc3a53ac19c02fc7847e99a834f1ae66e6ebd519968210c6a",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:206",
+        "lib/actions/purchases.ts:217 (shop_id eq)",
+        "lib/actions/purchases.ts:217 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:228 (shop_id eq)",
+        "lib/actions/purchases.ts:228 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:206 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#setPurchaseLotAllocationMethodAction",
+      "kind": "server-action",
+      "astFingerprint": "6637ddff131850cd746a95b66e564da8f64d3ceecf10a3970e3d77d168853a55",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:540",
+        "lib/actions/purchases.ts:559 (shop_id eq)",
+        "lib/actions/purchases.ts:559 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:569 (shop_id eq)",
+        "lib/actions/purchases.ts:569 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:592 (shop_id eq)",
+        "lib/actions/purchases.ts:592 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:540 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/purchases.ts#setPurchaseLotLineWeightAction",
+      "kind": "server-action",
+      "astFingerprint": "f7970112b99a37e2dcada75388773b57b5408d54886f876b682b9decab700fac",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope trusted-accessible-shop-source.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/purchases.ts:610",
+        "lib/actions/purchases.ts:636 (shop_id eq)",
+        "lib/actions/purchases.ts:636 (merchant_account_id eq)",
+        "lib/actions/purchases.ts:610 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/purchases.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/shopify-claim.ts#claimShopifyInstallationAction",
+      "kind": "server-action",
+      "astFingerprint": "886139e193fbc40efc73953b889653e38a6c2b092ca233bea8caf711b0336c1d",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/shopify-claim.ts:36",
+        "lib/actions/shopify-claim.ts:36 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/shopify-claim.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/shopify-embedded-link.ts#linkShopifyEmbeddedShopAction",
+      "kind": "server-action",
+      "astFingerprint": "8e2a987b42553622b663659c9987134d93dcd043879be0ea74653c2a36a825f4",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/shopify-embedded-link.ts:19"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/shopify.ts#getShopConnection",
+      "kind": "server-action",
+      "astFingerprint": "7bb7a2ed52cc1f833fcf9c06abe7c36441a9409b3dc367d783d48014a12c3ff5",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/shopify.ts:13",
+        "lib/actions/shopify.ts:28 (merchant_account_id eq)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/shopify.ts#syncOrdersAction",
+      "kind": "server-action",
+      "astFingerprint": "d0aac803522df58ad370263fef6fc93d6530d4637aaa06b09f2ac396aba22925",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": ["lib/actions/shopify.ts:48"],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/shops.ts#disconnectShopAction",
+      "kind": "server-action",
+      "astFingerprint": "a010110c8fb8a8d040d1968f1296a358705c6a797617291d7c8697421f5685b6",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/shops.ts:184",
+        "lib/actions/shops.ts:214 (merchant_account_id eq)",
+        "lib/actions/shops.ts:184 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/shops.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/shops.ts#listShopsAction",
+      "kind": "server-action",
+      "astFingerprint": "9685430392efde6fffc38e392f2618250087189c935b0136ed03b31702eb40f8",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/shops.ts:93",
+        "lib/actions/shops.ts:98 (merchant_account_id eq)",
+        "lib/actions/shops.ts:93 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/shops.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/shops.ts#releaseShopAppAction",
+      "kind": "server-action",
+      "astFingerprint": "1fc2379dbb1cfe7da41028037ac4fbbdbbabbf517bd3b84fc774bf7ed111eda2",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/shops.ts:272",
+        "lib/actions/shops.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/shops.ts#syncShopAction",
+      "kind": "server-action",
+      "astFingerprint": "dbc086cc1caccfc6919bff57b6c2ed46348976598faa49041c321f7106836c7f",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/shops.ts:150",
+        "lib/actions/shops.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/stock.ts#backfillOrderLinesAction",
+      "kind": "server-action",
+      "astFingerprint": "5d4cdbbd130514260565e0670b2e733e7729ccb8d8130d2062a99b478b7cbc1a",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/stock.ts:83",
+        "lib/actions/stock.ts:93 (merchant_account_id eq)",
+        "lib/actions/stock.ts:101 (merchant_account_id eq)",
+        "lib/actions/stock.ts:83 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/stock.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/stock.ts#courierReturnAction",
+      "kind": "server-action",
+      "astFingerprint": "7eb8aa01ff3d1efd981902170f48f5bc6b3a06dae473db3a7c9ae59ccae87268",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/stock.ts:207",
+        "lib/actions/stock.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/stock.ts#manualAdjustmentAction",
+      "kind": "server-action",
+      "astFingerprint": "b659b6bc969f2b2805e8810151e4314beca63fa3da42c93fcf7244a9daf87f4a",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/stock.ts:170",
+        "lib/actions/stock.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/stock.ts#purchaseInAction",
+      "kind": "server-action",
+      "astFingerprint": "4db598d2c7b36c449e1f88c7dce6b830637e2c63b54c50d0ff399660d05f50b6",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/stock.ts:135",
+        "lib/actions/stock.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/stock.ts#resolveActiveStoreProduct",
+      "kind": "server-action",
+      "astFingerprint": "2677e73eff7f66a9fa68be67bf7bcf219674c6357ffe25f9964da5f8eaf1fcae",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/stock.ts:47",
+        "lib/actions/stock.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "scoping-helper-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/stock.ts#resolveProductInShop",
+      "kind": "server-action",
+      "astFingerprint": "c75383426e54c8eca561afe67222cc66530e7ad0dcd5adeec863969890d062c6",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/stock.ts:28",
+        "lib/actions/stock.ts:34 (shop_id eq)",
+        "lib/actions/stock.ts:34 (merchant_account_id eq)",
+        "lib/actions/stock.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/stock.ts#setLowStockThresholdAction",
+      "kind": "server-action",
+      "astFingerprint": "1bbc3c37e89bfc28ac2a62877412b826cdcc6d3ae4e5f959221cbb28d391122c",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/stock.ts:241",
+        "lib/actions/stock.ts:241 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/stock.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/support.ts#getActivationChecklistAction",
+      "kind": "server-action",
+      "astFingerprint": "b41bbcc73ad9184fde07dfa51be3ce273b8a5872907bcb2aab83223a44f20526",
+      "status": "PENDING",
+      "contract": "Authenticated user; role and tenant/resource isolation require separate evidence.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/support.ts:21",
+        "lib/actions/support.ts:40 (merchant_account_id eq)",
+        "lib/actions/support.ts:44 (merchant_account_id eq)",
+        "lib/actions/support.ts:48 (merchant_account_id eq)",
+        "lib/actions/support.ts:53 (merchant_account_id eq)"
+      ],
+      "detectedAccess": "authenticated",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": [],
+      "privilegedOperations": []
+    },
+    {
+      "id": "lib/actions/team.ts#changeRoleAction",
+      "kind": "server-action",
+      "astFingerprint": "5c14e7b69f92dbe9b25e353f80a6732d4da90fbf49fd226b67597adad4700b6d",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/team.ts:525",
+        "lib/actions/team.ts:534 (merchant_account_id eq)",
+        "lib/actions/team.ts:564 (merchant_account_id eq)",
+        "lib/actions/team.ts:525 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/team.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/team.ts#createDriverAction",
+      "kind": "server-action",
+      "astFingerprint": "ff3d659a0d95e21cae5d48bd0a712236590fda300f81245f2e70bf58b7194404",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/team.ts:736",
+        "lib/actions/team.ts:763 (merchant_account_id eq)",
+        "lib/actions/team.ts:736 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/team.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/team.ts#inviteMemberAction",
+      "kind": "server-action",
+      "astFingerprint": "a602dfec9b4a66af9c00419fda105cc0bd927e31d2b22f4bcd11beb01f5394ea",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/team.ts:280",
+        "lib/actions/team.ts:299 (merchant_account_id eq)",
+        "lib/actions/team.ts:315 (merchant_account_id eq)",
+        "lib/actions/team.ts:280 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/team.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/team.ts#listTeamAction",
+      "kind": "server-action",
+      "astFingerprint": "e0f5e6a25e4006eed76b87288f027eb152a873c050ee5911f37dfa24271990d6",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/team.ts:652",
+        "lib/actions/team.ts:658 (merchant_account_id eq)",
+        "lib/actions/team.ts:663 (merchant_account_id eq)",
+        "lib/actions/team.ts:669 (merchant_account_id eq)",
+        "lib/actions/team.ts:652 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/team.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/team.ts#removeDriverAction",
+      "kind": "server-action",
+      "astFingerprint": "d478338ff4848005912f982abd436777aa3829673de66e5ff753b4b414107739",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/team.ts:862",
+        "lib/actions/team.ts:869 (merchant_account_id eq)",
+        "lib/actions/team.ts:886 (merchant_account_id eq)",
+        "lib/actions/team.ts:891 (merchant_account_id eq)",
+        "lib/actions/team.ts:896 (merchant_account_id eq)",
+        "lib/actions/team.ts:901 (merchant_account_id eq)",
+        "lib/actions/team.ts:920 (merchant_account_id eq)",
+        "lib/actions/team.ts:948 (merchant_account_id eq)",
+        "lib/actions/team.ts:862 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/team.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/team.ts#removeMemberAction",
+      "kind": "server-action",
+      "astFingerprint": "32e63425ceca414f47d76543bc909055b473dd8ed9003ed4555bf0d06e308f4e",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/team.ts:594",
+        "lib/actions/team.ts:599 (merchant_account_id eq)",
+        "lib/actions/team.ts:622 (merchant_account_id eq)",
+        "lib/actions/team.ts:594 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/team.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/team.ts#resendInviteAction",
+      "kind": "server-action",
+      "astFingerprint": "3593b93f8c8d753906724dac7c930e3531c456acee4e629f25f6d635d415c53c",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/team.ts:390",
+        "lib/actions/team.ts:401 (merchant_account_id eq)",
+        "lib/actions/team.ts:421 (merchant_account_id eq)",
+        "lib/actions/team.ts:390 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/team.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/team.ts#revokeInviteAction",
+      "kind": "server-action",
+      "astFingerprint": "469f47da438c396bcbaa09a5331614f3f617a1d89073fefcf94728d030c8a342",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/team.ts:477",
+        "lib/actions/team.ts:482 (merchant_account_id eq)",
+        "lib/actions/team.ts:497 (merchant_account_id eq)",
+        "lib/actions/team.ts:477 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/team.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/team.ts#updateDriverAction",
+      "kind": "server-action",
+      "astFingerprint": "289738c09ea740702313d791d877b886c0e235d13095da6cfc8045be2fef746e",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/team.ts:803",
+        "lib/actions/team.ts:808 (merchant_account_id eq)",
+        "lib/actions/team.ts:823 (merchant_account_id eq)",
+        "lib/actions/team.ts:803 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/team.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/transitions.ts#performTransition",
+      "kind": "server-action",
+      "astFingerprint": "9d8849ab2ac413d838805cc33ea31927e67850ec13cd93cf43d9b1c6cb4bb0ea",
+      "status": "PENDING",
+      "contract": "Authenticated merchant member with role owner|manager|agent; tenant scope unverified; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/transitions.ts:574",
+        "lib/actions/transitions.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": ["owner", "manager", "agent"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/transitions.ts#performTransitionForContext",
+      "kind": "server-action",
+      "astFingerprint": "1512af3b48ecf16ea7d7a9d436babb23447894a9fbb984c9963ac504acd155d4",
+      "status": "PENDING",
+      "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/transitions.ts:294",
+        "lib/actions/transitions.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "unverified",
+      "detectedResourceScope": "unverified",
+      "allowedRoles": [],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/woocommerce.ts#completeWooCommerceConnectionAction",
+      "kind": "server-action",
+      "astFingerprint": "c768756bd5154ca7eb978fa92d93b88087e22db7ac0996e769a837167c4298cc",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/woocommerce.ts:268",
+        "lib/actions/woocommerce.ts:273 (merchant_account_id eq)",
+        "lib/actions/woocommerce.ts:268 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/woocommerce.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/woocommerce.ts#createWooCommerceConnectionIntentAction",
+      "kind": "server-action",
+      "astFingerprint": "8ed662149e8dc30ec8b4ea954551afddc23b8c524eebf681b44084a2be6e8545",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/woocommerce.ts:54",
+        "lib/actions/woocommerce.ts:67 (merchant_account_id eq)",
+        "lib/actions/woocommerce.ts:99 (merchant_account_id eq)",
+        "lib/actions/woocommerce.ts:54 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/woocommerce.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    },
+    {
+      "id": "lib/actions/woocommerce.ts#listWooCommerceConnectionsAction",
+      "kind": "server-action",
+      "astFingerprint": "00fd4170de4157ccb33f7ceec0597401591ff7b3617d0109db7e3c217c10c59f",
+      "status": "STRUCTURALLY VERIFIED",
+      "contract": "Authenticated merchant member with role owner|manager; tenant scope trusted-membership-source; shop scope unverified.",
+      "exception": null,
+      "contractProof": [],
+      "evidence": [
+        "lib/actions/woocommerce.ts:166",
+        "lib/actions/woocommerce.ts:171 (merchant_account_id eq)",
+        "lib/actions/woocommerce.ts:188 (merchant_account_id eq)",
+        "lib/actions/woocommerce.ts:166 (privileged operation: createSupabaseAdminClient)",
+        "lib/actions/woocommerce.ts (documented service-role module boundary)"
+      ],
+      "detectedAccess": "membership-and-role",
+      "detectedResourceScope": "query-filter-evidence",
+      "allowedRoles": ["owner", "manager"],
+      "privilegedOperations": [
+        "createProtectedSupabaseClient",
+        "createSupabaseAdminClient",
+        "documented module-level service-role boundary"
+      ]
+    }
+  ]
+}
