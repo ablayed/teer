@@ -20,6 +20,7 @@
     "security:acl-baseline:check": "node scripts/generate-acl-baseline.mjs --check",
     "security:acl-production-probe": "node scripts/acl-production-probe.mjs",
     "security:service-role-inventory:check": "node scripts/s4-check-service-role-inventory.mjs",
+    "security:a2-structural:check": "node scripts/a2-structural-inventory.mjs . --check-contracts",
     "security:test-postgres-boundary:check": "node scripts/check-test-postgres-boundary.mjs",
     "security:maintenance-import-boundary:check": "node scripts/check-maintenance-import-boundary.mjs",
     "security:splinter:check": "node scripts/s4-run-splinter.mjs",

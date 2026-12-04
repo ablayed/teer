@@ -84,6 +84,7 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:unit
+      - run: pnpm security:a2-structural:check
 
   test-rls:
     runs-on: ubuntu-24.04
