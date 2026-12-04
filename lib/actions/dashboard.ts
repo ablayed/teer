@@ -16,6 +16,7 @@ import { type OrderStatus, orderStatuses } from '@/lib/domain/order-state-machin
 import { fetchAllPages, fetchFinanceCollectedJoins } from '@/lib/finance/finance-joins';
 import type { FinanceRevenueByProductRow } from '@/lib/finance/product-cost';
 import { createFinanceAdminClient } from '@/lib/finance/report-data';
+import { resolveMemberShopAccess } from '@/lib/merchant/member-shop-access';
 import { PERIOD_PRESETS, resolvePeriodRange } from '@/lib/periods/date-range';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { z } from 'zod';
@@ -861,27 +862,24 @@ async function fetchDashboardCashCollectedTotalForUser({
 async function fetchDashboardCashCollectedByProductForUser({
   from,
   merchantAccountId,
-  shopId,
+  shopIds,
   to,
 }: {
   from: Date;
   merchantAccountId: string;
-  shopId?: string | null;
+  shopIds: string[];
   to: Date;
 }): Promise<DashboardReadonlyActionResult<DashboardCashCollectedByProduct>> {
   const admin = createFinanceAdminClient();
   const ordersPage = (offset: number) => {
-    let query = admin
+    const query = admin
       .from('orders')
       .select('id, items_summary, total_amount')
       .eq('merchant_account_id', merchantAccountId)
+      .in('shop_id', shopIds)
       .gte('cash_collected_at', from.toISOString())
       .lte('cash_collected_at', to.toISOString())
       .order('id', { ascending: true });
-
-    if (shopId) {
-      query = query.eq('shop_id', shopId);
-    }
 
     return query.range(offset, offset + 499);
   };
@@ -889,20 +887,25 @@ async function fetchDashboardCashCollectedByProductForUser({
   const productsPage = (offset: number) =>
     admin
       .from('product')
-      .select('id, title, unit_cost')
+      .select('id, title')
       .eq('merchant_account_id', merchantAccountId)
+      .in('shop_id', shopIds)
       .order('id', { ascending: true })
       .range(offset, offset + 499);
 
   const [ordersResult, productsResult, collectedJoins] = await Promise.all([
     fetchAllPages(ordersPage),
     fetchAllPages(productsPage),
-    fetchFinanceCollectedJoins(
-      admin,
-      merchantAccountId,
-      from.toISOString(),
-      to.toISOString(),
-      shopId,
+    Promise.all(
+      shopIds.map((shopId) =>
+        fetchFinanceCollectedJoins(
+          admin,
+          merchantAccountId,
+          from.toISOString(),
+          to.toISOString(),
+          shopId,
+        ),
+      ),
     ),
   ]);
 
@@ -913,12 +916,14 @@ async function fetchDashboardCashCollectedByProductForUser({
   return {
     ok: true,
     data: buildDashboardCashCollectedByProduct({
-      orderLines: collectedJoins.orderLines.map((line) => ({
-        orderId: line.order_id,
-        productId: line.product_id,
-        qty: line.qty,
-        rawTitle: line.raw_title,
-      })),
+      orderLines: collectedJoins
+        .flatMap((joins) => joins.orderLines)
+        .map((line) => ({
+          orderId: line.order_id,
+          productId: line.product_id,
+          qty: line.qty,
+          rawTitle: line.raw_title,
+        })),
       orders: ordersResult.data.map((order) => ({
         id: order.id,
         itemsSummary: order.items_summary,
@@ -927,7 +932,7 @@ async function fetchDashboardCashCollectedByProductForUser({
       products: productsResult.data.map((product) => ({
         id: product.id,
         title: product.title,
-        unitCost: product.unit_cost,
+        unitCost: null,
       })),
     }),
   };
@@ -1019,10 +1024,31 @@ export async function getDashboardCashCollectedByProduct({
     return { ok: false, errorCode: 'not_found' };
   }
 
+  let shopIds: string[];
+  if (shopId) {
+    const access = await resolveMemberShopAccess(ctx.supabase, shopId, ctx.merchantAccountId);
+    if (!access.ok) {
+      return {
+        ok: false,
+        errorCode: access.errorCode === 'load_failed' ? 'query_error' : 'not_found',
+      };
+    }
+    shopIds = [shopId];
+  } else {
+    const { data: stores, error } = await ctx.supabase.rpc('list_my_stores');
+    if (error || !stores) return { ok: false, errorCode: 'query_error' };
+    shopIds = stores
+      .filter((store) => store.merchant_account_id === ctx.merchantAccountId)
+      .map((store) => store.id);
+    if (shopIds.length === 0) {
+      return { ok: true, data: { items: [], totalMinor: 0 } };
+    }
+  }
+
   return fetchDashboardCashCollectedByProductForUser({
     from,
     merchantAccountId: ctx.merchantAccountId,
-    shopId,
+    shopIds,
     to,
   });
 }
