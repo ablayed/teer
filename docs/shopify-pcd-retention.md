@@ -34,4 +34,20 @@ La route interne `/api/cron/shopify-pcd-retention` accepte `mode=dry-run` ou `mo
 
 - migration `0122` appliquée en production ; route désormais planifiée quotidiennement, preuve de purge de production en régime réel (au-delà du dry-run de contrôle) à observer sur les prochains runs ;
 - chiffrement de production, DLP, journalisation générale des lectures PCD et réponse aux incidents restent S1C/S1D ;
-- **asymétrie de traçabilité, à corriger avant la soumission Phase 4** : `execute_shopify_pcd_retention` (catégorie `expired_customer_identity`) appelle `redact_shopify_customer_copies` — la même fonction que le webhook `customers/redact` — mais, à la différence de `handleGdprWebhook` (qui écrit `audit_log` avec `action: 'gdpr.customers/redact'`), la boucle de purge automatique n'écrit **aucune ligne `audit_log`**. Seul un compteur agrégé sans identifiant client est conservé dans `shopify_pcd_purge_run`. Deux chemins mènent à la même destruction irréversible de l'identité d'un client ; un seul est tracé nommément. Ne pas corriger au fil de l'eau — traiter comme un lot dédié avant soumission, avec sa propre migration si `audit_log` doit être alimenté depuis `execute_shopify_pcd_retention`.
+- **Application et exploitation de 0170 non vérifiées indépendamment** : le code et le test local démontrent la nouvelle trace, mais ni la présence effective de la migration sur la base de production, ni le succès d'un run réel quotidien n'ont été vérifiés dans ce contrôle.
+
+## Traçabilité de la purge d'identité (0170 / PR #310)
+
+La migration `0170_shopify_pcd_retention_audit.sql` ajoute, après la redaction réussie de chaque identité Shopify expirée, une entrée `audit_log` avec `action = 'retention.customer_identity_purged'`, `resource_type = 'shop'`, `resource_id = shop_id`, `merchant_account_id` du marchand, `actor_user_id = NULL` et `payload = {status: 'done', counts: {customer_identity_count: 1}}`. L'entrée est un événement système agrégé à l'échelle d'une boutique : elle ne contient ni identifiant de client, ni identifiant Shopify externe, ni donnée personnelle. Elle permet de compter les redactions réussies par marchand/boutique, mais ne permet pas de reconstituer les identités touchées et n'est pas un journal des lectures PCD. Les erreurs de redaction ne produisent pas cet événement de succès ; elles sont comptées dans le résumé du run.
+
+Le test local `tests/rls/shopify-pcd-retention-audit.rls.test.ts` vérifie ces propriétés sur données synthétiques ainsi que l'ACL de la fonction. Cette preuve porte sur le code et la base locale du test, pas sur l'application de 0170 ni l'exécution effective de la purge en production.
+
+## Éléments opérateur Shopify (déclarations historiques, non vérifiés indépendamment)
+
+- Le porteur indique qu'une allowlist IP Shopify est active depuis le 11 novembre 2026 et que des imports Bulk ont réussi après son activation. Cela ne prouve ni l'état actuel du tableau de bord Shopify, ni les adresses et environnements couverts, ni la réussite continue des imports.
+- Le porteur indique que Teer Public n'utilise plus de jetons non expirants depuis le 14 octobre 2026. Ce point n'a pas été rapproché d'un inventaire actuel de boutiques/jetons fournisseur.
+- L'application custom KOBA est volontairement compatible avec les jetons non expirants. Ne pas appliquer le régime d'expiration de Teer Public à KOBA.
+
+## Revue statique des jetons
+
+Le registre `lib/shopify/app-registry-sources.ts` classe Teer Public comme `public` et KOBA comme `custom`; `lib/shopify/oauth.ts` n'ajoute `expiring=1` qu'à une application publique sur les flux OAuth et embedded. Les réponses Shopify sont analysées pour `expires_in`, `refresh_token` et `refresh_token_expires_in`; les callbacks transmettent les dates et les deux jetons au chemin de persistance protégé. Le rafraîchissement réutilise le refresh token chiffré et persiste le nouveau couple avec ses échéances. Le chemin custom conserve l'absence d'expiration lorsque Shopify ne fournit pas ces champs. Cette revue statique ne démontre pas l'état du registre d'applications chez Shopify, l'inventaire des jetons effectivement détenus, leur rotation en production ni l'application des secrets/clefs dans le fournisseur.
