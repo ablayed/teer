@@ -15,7 +15,7 @@ import type { Database } from '@/lib/supabase/database.types';
 import { fetchAllPostgrestRows } from '@/lib/supabase/pagination';
 import { createProtectedSupabaseClient } from '@/lib/supabase/protected-client';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { getRequestStoreId } from '@/lib/workspace/store';
+import { getRequestStoreId, getWorkspaceStores } from '@/lib/workspace/store';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -495,14 +495,23 @@ export async function getDriverPerformance(
 ): Promise<DriverPerformanceData> {
   const auth = await resolveOwnerManagerContext();
   if (!auth.ok) return { ok: false, message: auth.message };
-  const { merchantAccountId, admin } = auth;
+  const { merchantAccountId, supabase } = auth;
+  // Performance remains consolidated across the caller's accessible shops,
+  // not across every shop in the tenant. RLS is an independent boundary.
+  const shopIds = (await getWorkspaceStores())
+    .filter((store) => store.merchantAccountId === merchantAccountId)
+    .map((store) => store.id);
+  if (shopIds.length === 0) {
+    return { ok: true, performance: deriveDriverPerformance([]) };
+  }
 
-  const { data: orders, error } = await admin
+  const { data: orders, error } = await supabase
     .from('orders')
     .select(
       'cod_status, cash_state, cash_collectable_minor, payment_channel_at_delivery, total_amount',
     )
     .eq('merchant_account_id', merchantAccountId)
+    .in('shop_id', shopIds)
     .eq('assigned_driver_id', driverId)
     .gte('created_at', period.from)
     .lt('created_at', period.to);

@@ -940,7 +940,7 @@
       "exception": null,
       "contractProof": [],
       "evidence": [
-        "lib/actions/drivers.ts:622",
+        "lib/actions/drivers.ts:631",
         "lib/actions/drivers.ts (documented service-role module boundary)"
       ],
       "detectedAccess": "unverified",
@@ -996,14 +996,15 @@
     {
       "id": "lib/actions/drivers.ts#getDriverPerformance",
       "kind": "server-action",
-      "astFingerprint": "80c5c9cef0906681a38bd4f8d3eba852c4b1460dc3aff863d190c352cffef876",
+      "astFingerprint": "b7a3d660bd1d2e3fde4ce50936bed42347935abecef42c15960f7a0ecd9d53a1",
       "status": "PENDING",
       "contract": "Exported server function with no recognized Safe Action wrapper; detected access: unverified.",
       "exception": null,
       "contractProof": [],
       "evidence": [
         "lib/actions/drivers.ts:492",
-        "lib/actions/drivers.ts:500 (merchant_account_id eq)",
+        "lib/actions/drivers.ts:508 (shop_id in)",
+        "lib/actions/drivers.ts:508 (merchant_account_id eq)",
         "lib/actions/drivers.ts (documented service-role module boundary)"
       ],
       "detectedAccess": "unverified",
@@ -1023,7 +1024,7 @@
       "exception": null,
       "contractProof": [],
       "evidence": [
-        "lib/actions/drivers.ts:634",
+        "lib/actions/drivers.ts:643",
         "lib/actions/drivers.ts (documented service-role module boundary)"
       ],
       "detectedAccess": "unverified",
@@ -1043,7 +1044,7 @@
       "exception": null,
       "contractProof": [],
       "evidence": [
-        "lib/actions/drivers.ts:617",
+        "lib/actions/drivers.ts:626",
         "lib/actions/drivers.ts (documented service-role module boundary)"
       ],
       "detectedAccess": "unverified",
