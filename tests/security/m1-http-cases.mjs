@@ -48,7 +48,9 @@ export async function startHttpHarness(databaseOrigin) {
     },
   );
   let ready = false;
-  for (let i = 0; i < 100; i++) {
+  // A cold local production server can need more than 10 seconds to boot.
+  // Keep the isolated readiness probe bounded, but allow up to 30 seconds.
+  for (let i = 0; i < 300; i++) {
     try {
       ready =
         (

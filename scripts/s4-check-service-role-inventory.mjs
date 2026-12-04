@@ -13,17 +13,29 @@
 // (garde-fou contre une citation périmée après un futur refactor), pas que la
 // garde elle-même est correcte — c'est un filet d'inventaire, pas une preuve
 // de sécurité (la preuve vient des tests de frontière, Tâche 4).
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const INVENTORY_PATH = resolve(ROOT, 'supabase/security/service-role-inventory.json');
 
-const found = execSync(`grep -rl "SUPABASE_SERVICE_ROLE_KEY" lib app --include='*.ts'`, {
-  cwd: ROOT,
-  encoding: 'utf8',
-})
+const found = execFileSync(
+  'git',
+  [
+    'grep',
+    '-l',
+    '-F',
+    'SUPABASE_SERVICE_ROLE_KEY',
+    '--',
+    ':(glob)lib/**/*.ts',
+    ':(glob)app/**/*.ts',
+  ],
+  {
+    cwd: ROOT,
+    encoding: 'utf8',
+  },
+)
   .split('\n')
   .filter(Boolean)
   .map((f) => f.replace(/\\/g, '/'))

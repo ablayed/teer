@@ -23,6 +23,24 @@ type Tenant = { accountId: string; manualShopId: string; memberId: string; userI
 
 const createdUserIds: string[] = [];
 let admin: Client;
+const syntheticIdentities = [
+  'https://first-shop.example.test/',
+  'https://shopify-only-tenant.example.test/',
+  'https://abandoned.example.test/',
+  'https://expired-new.example.test/',
+  'https://consumed-new.example.test/',
+  'https://membership-new.example.test/',
+  'https://membership-existing.example.test/',
+  'https://membership-new-still-works.example.test/',
+  'https://same-new-shop.example.test/',
+  'https://first-distinct.example.test/',
+  'https://second-distinct.example.test/',
+  'https://race-distinct-a.example.test/',
+  'https://race-distinct-b.example.test/',
+  'https://existing-race-a.example.test/',
+  'https://existing-race-b.example.test/',
+  'https://manual-guard.example.test/',
+];
 
 function serviceClient(): Client {
   return createClient<Database>(supabaseUrl, serviceRoleKey, {
@@ -182,7 +200,15 @@ beforeAll(() => {
 
 afterAll(async () => {
   if (serviceRoleKey) {
-    for (const userId of createdUserIds) await admin.auth.admin.deleteUser(userId);
+    await admin
+      .from('store_connection')
+      .delete()
+      .eq('platform', 'woocommerce')
+      .in('external_identifier', syntheticIdentities);
+    for (const userId of createdUserIds) {
+      await admin.from('merchant_account').delete().eq('owner_user_id', userId);
+      await admin.auth.admin.deleteUser(userId);
+    }
   }
 });
 
